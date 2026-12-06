@@ -17,7 +17,7 @@
           <span class="bg-amber-400 text-blue-950 text-xs font-extrabold px-2.5 py-0.5 rounded">FEB UNNES</span>
           <h1 class="text-xl font-bold tracking-tight">Lost & Found Smart System</h1>
         </div>
-        <p class="text-xs text-blue-200 mt-0.5">Terintegrasi Bot WhatsApp AI Agent, Escrow Bounty & DSS Kampus</p>
+        <p class="text-xs text-blue-200 mt-0.5">Terintegrasi Bot WhatsApp AI Agent (Teks & Foto), Escrow Bounty & DSS Kampus</p>
       </div>
       <div class="flex items-center gap-2">
         <span id="dbStatus" class="text-xs bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-3 py-1 rounded-full">
@@ -132,6 +132,10 @@
             <input type="text" id="hilangLocation" required placeholder="Contoh: Gedung L4 - Ruang 601 atau Parkiran Motor" class="w-full border border-slate-300 rounded-lg p-2.5" />
           </div>
           <div>
+            <label class="block font-semibold text-xs mb-1">Foto Referensi Barang (Opsional)</label>
+            <input type="file" id="hilangPhoto" accept="image/*" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-slate-50" />
+          </div>
+          <div>
             <label class="block font-semibold text-xs mb-1">Nomor WhatsApp Pemilik</label>
             <input type="text" id="hilangPhone" required placeholder="08xxxxxxxxxx" class="w-full border border-slate-300 rounded-lg p-2.5" />
           </div>
@@ -185,6 +189,10 @@
             </div>
           </div>
           <div>
+            <label class="block font-semibold text-xs mb-1">Foto Barang Temuan (Opsional)</label>
+            <input type="file" id="temuanPhoto" accept="image/*" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-slate-50" />
+          </div>
+          <div>
             <label class="block font-semibold text-xs mb-1">Pertanyaan Verifikasi (Keamanan Klaim)</label>
             <input type="text" id="temuanQuestion" required placeholder="Contoh: Sebutkan 3 digit terakhir NIM / warna wallpaper!" class="w-full border border-slate-300 rounded-lg p-2.5" />
           </div>
@@ -198,7 +206,7 @@
               <input type="text" id="temuanPhone" required placeholder="08xxxxxxxxxx" class="w-full border border-slate-300 rounded-lg p-2.5" />
             </div>
           </div>
-          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg transition">
+          <button type="submit" id="btnSubmitTemuan" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg transition">
             Publikasikan Barang Temuan
           </button>
         </form>
@@ -274,7 +282,6 @@
         <button onclick="closeModal('modalKlaim')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
       </div>
 
-      <!-- STEP 1: PERTANYAAN VERIFIKASI -->
       <div id="klaimStep1" class="space-y-3">
         <div class="bg-amber-50 border border-amber-200 p-3 rounded-lg text-xs">
           <p class="font-bold text-amber-900">Pertanyaan Keamanan dari Penemu:</p>
@@ -290,7 +297,6 @@
         </button>
       </div>
 
-      <!-- STEP 2: SIMULASI QRIS -->
       <div id="klaimStep2" class="hidden space-y-3 text-center">
         <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs p-2.5 rounded-lg font-semibold">
           ✓ Verifikasi Kepemilikan Cocok! Silakan selesaikan pembayaran tebus.
@@ -306,7 +312,6 @@
         </button>
       </div>
 
-      <!-- STEP 3: KONTAK TERBUKA -->
       <div id="klaimStep3" class="hidden space-y-3 text-center">
         <div class="bg-emerald-600 text-white p-4 rounded-xl">
           <p class="text-xs uppercase font-bold tracking-wider">Pembayaran Lunas • Akses Terbuka</p>
@@ -409,6 +414,29 @@
       return `${Math.floor(diffHours / 24)} hari lalu (${diffHours} jam)`;
     }
 
+    // Kompres foto dari HP agar ringan saat disimpan
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve(null);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 640;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     function switchTab(tabName) {
       ['ditemukan', 'dicari', 'lapor', 'dashboard'].forEach(t => {
         document.getElementById(`view-${t}`).classList.add('hidden');
@@ -438,6 +466,8 @@
         console.error(errItems);
         return;
       }
+
+      document.getElementById('dbStatus').innerText = '● Terhubung Supabase';
 
       const { data: txs } = await db
         .from('transactions')
@@ -487,6 +517,10 @@
           ? `<span class="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${escapeHtml(item.contact_phone)} (Terbuka)</span>`
           : `<span class="font-mono text-slate-700 bg-slate-200 px-2 py-0.5 rounded">🔒 ${maskPhone(item.contact_phone)}</span>`;
 
+        const photoHtml = item.image_url
+          ? `<img src="${item.image_url}" alt="Foto Barang" class="w-full h-44 object-cover rounded-lg mb-3 border border-slate-200" />`
+          : '';
+
         const actionBtn = item.status === 'CLAIMED'
           ? `<button disabled class="w-full bg-slate-200 text-slate-500 font-semibold py-2 rounded-lg text-xs cursor-not-allowed">Barang Sudah Kembali ke Pemilik</button>`
           : `<button onclick="openClaimModal(${item.id})" class="w-full bg-blue-900 hover:bg-blue-950 text-white font-bold py-2.5 rounded-lg text-xs transition">
@@ -496,6 +530,7 @@
         return `
           <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
             <div>
+              ${photoHtml}
               <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
                 <div class="flex gap-1.5 flex-wrap">${sourceBadge} ${statusBadge}</div>
                 <span class="text-[11px] text-slate-400">${timeAgo(item.created_at)}</span>
@@ -524,6 +559,10 @@
 
       container.innerHTML = dicariList.map(item => {
         const split = getShareSplit(item.reward_amount);
+        const photoHtml = item.image_url
+          ? `<img src="${item.image_url}" alt="Foto Referensi" class="w-full h-44 object-cover rounded-lg mb-3 border border-rose-100" />`
+          : '';
+
         const btn = item.status === 'CLAIMED'
           ? `<button disabled class="w-full bg-slate-200 text-slate-500 font-semibold py-2 rounded-lg text-xs">✓ Barang Ditemukan & Bounty Cair</button>`
           : `<button onclick="openSafeChat(${item.id})" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-lg text-xs transition">
@@ -533,6 +572,7 @@
         return `
           <div class="bg-white rounded-xl p-5 border border-rose-200 shadow-sm flex flex-col justify-between gap-4">
             <div>
+              ${photoHtml}
               <div class="flex justify-between items-center gap-2 mb-2">
                 <span class="bg-rose-100 text-rose-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">💰 Bounty Terverifikasi • ${formatRupiah(item.reward_amount)}</span>
                 <span class="text-[11px] text-slate-400">${timeAgo(item.created_at)}</span>
@@ -608,11 +648,13 @@
     }
 
     // ==================== SUBMIT CASE 1 & CASE 2 ====================
-    function handleSubmitHilang(e) {
+    async function handleSubmitHilang(e) {
       e.preventDefault();
       const cat = document.getElementById('hilangCategory').value;
       const reward = cat === 'Penting' ? 20000 : 10000;
       const split = getShareSplit(reward);
+      const photoFile = document.getElementById('hilangPhoto').files[0];
+      const imageUrl = await compressImageFile(photoFile);
 
       pendingDepositPayload = {
         type: 'DICARI',
@@ -626,6 +668,7 @@
         verification_question: 'Konfirmasi via Chat Aman',
         verification_answer: 'OK',
         contact_phone: document.getElementById('hilangPhone').value,
+        image_url: imageUrl,
         status: 'OPEN'
       };
 
@@ -659,8 +702,14 @@
 
     async function handleSubmitTemuan(e) {
       e.preventDefault();
+      const btn = document.getElementById('btnSubmitTemuan');
+      btn.innerText = 'Mengunggah...';
+      btn.disabled = true;
+
       const cat = document.getElementById('temuanCategory').value;
       const reward = cat === 'Penting' ? 20000 : 10000;
+      const photoFile = document.getElementById('temuanPhoto').files[0];
+      const imageUrl = await compressImageFile(photoFile);
 
       await db.from('items').insert([{
         type: 'DITEMUKAN',
@@ -674,9 +723,12 @@
         verification_question: document.getElementById('temuanQuestion').value,
         verification_answer: document.getElementById('temuanAnswer').value,
         contact_phone: document.getElementById('temuanPhone').value,
+        image_url: imageUrl,
         status: 'OPEN'
       }]);
 
+      btn.innerText = 'Publikasikan Barang Temuan';
+      btn.disabled = false;
       eReset('temuan');
       await loadAllData();
       switchTab('ditemukan');
@@ -687,12 +739,14 @@
         document.getElementById('hilangName').value = '';
         document.getElementById('hilangLocation').value = '';
         document.getElementById('hilangPhone').value = '';
+        document.getElementById('hilangPhoto').value = '';
       } else {
         document.getElementById('temuanName').value = '';
         document.getElementById('temuanLocation').value = '';
         document.getElementById('temuanQuestion').value = '';
         document.getElementById('temuanAnswer').value = '';
         document.getElementById('temuanPhone').value = '';
+        document.getElementById('temuanPhoto').value = '';
       }
     }
 
@@ -706,7 +760,6 @@
     function sendSafeChat(e) {
       e.preventDefault();
       const input = document.getElementById('chatInput');
-      // Sensor otomatis nomor HP / WA agar tidak bypass pembayaran
       const censored = input.value.replace(/(\+62|62|0)8[0-9\-\s]{6,13}/g, '[KONTAK DISENSOR SISTEM]');
       const box = document.getElementById('chatMessages');
       box.innerHTML += `<div class="bg-emerald-600 text-white p-2 rounded-lg ml-auto max-w-[85%]"><b>Penemu:</b> ${escapeHtml(censored)}</div>`;
@@ -728,7 +781,6 @@
       const webCount = allItems.filter(i => i.source === 'WEB').length;
       const botCount = allItems.filter(i => i.source === 'WA_BOT').length;
 
-      // Hitung monetisasi dari tabel transactions + item claimed
       let gross = 0, finder = 0, platform = 0;
       if (allTransactions.length > 0) {
         allTransactions.forEach(t => {
@@ -749,7 +801,6 @@
       document.getElementById('kpiFinderShare').innerText = formatRupiah(finder);
       document.getElementById('kpiPlatformShare').innerText = formatRupiah(platform);
 
-      // DSS 1: Cek barang > 24 jam belum dititipkan satpam
       const overdueItems = allItems.filter(item => {
         const hours = (new Date() - new Date(item.created_at)) / (1000 * 60 * 60);
         return item.type === 'DITEMUKAN' && item.status === 'OPEN' && item.custody_status === 'Dipegang Penemu' && hours > 24;
@@ -771,7 +822,6 @@
             </div>
           `).join('');
 
-      // DSS 2: Titik Rawan Kehilangan FEB UNNES
       const zones = ['Gedung L4', 'Gedung L1', 'Gedung L2', 'Gedung L3', 'Area Parkir & Kantin'];
       const chartBox = document.getElementById('hotspotChart');
       chartBox.innerHTML = zones.map(z => {
@@ -803,7 +853,6 @@
       alert('Seluruh status barang dikembalikan ke OPEN untuk simulasi presentasi!');
     }
 
-    // Inisialisasi saat web dibuka
     loadAllData();
   </script>
 </body>
