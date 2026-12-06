@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lost & Found FEB UNNES — Sistem Informasi Manajemen</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="bg-gradient-to-r from-blue-950 via-blue-900 to-teal-800 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="bg-amber-400 text-blue-950 text-xs font-extrabold px-2.5 py-0.5 rounded">FEB UNNES</span>
+          <h1 class="text-xl font-bold tracking-tight">Lost & Found Smart System</h1>
+        </div>
+        <p class="text-xs text-blue-200 mt-0.5">Terintegrasi Bot WhatsApp AI Agent, Escrow Bounty & DSS Kampus</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="dbStatus" class="text-xs bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-3 py-1 rounded-full">
+          ● Terhubung Supabase
+        </span>
+        <button onclick="loadAllData()" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg font-semibold transition">
+          ↻ Refresh Data
+        </button>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="max-w-6xl mx-auto px-4 flex overflow-x-auto gap-1 border-t border-white/10 text-sm">
+      <button onclick="switchTab('ditemukan')" id="tab-ditemukan" class="tab-btn px-4 py-3 font-semibold border-b-2 border-amber-400 text-amber-300 whitespace-nowrap">
+        1. DITEMUKAN (Tebus Klaim) <span id="badge-ditemukan" class="ml-1 bg-white/20 px-2 py-0.5 rounded-full text-xs">0</span>
+      </button>
+      <button onclick="switchTab('dicari')" id="tab-dicari" class="tab-btn px-4 py-3 font-semibold border-b-2 border-transparent text-blue-200 hover:text-white whitespace-nowrap">
+        2. DICARI (Bounty Escrow) <span id="badge-dicari" class="ml-1 bg-white/20 px-2 py-0.5 rounded-full text-xs">0</span>
+      </button>
+      <button onclick="switchTab('lapor')" id="tab-lapor" class="tab-btn px-4 py-3 font-semibold border-b-2 border-transparent text-blue-200 hover:text-white whitespace-nowrap">
+        + Lapor Hilang / Temuan
+      </button>
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-3 font-semibold border-b-2 border-transparent text-blue-200 hover:text-white whitespace-nowrap">
+        Dashboard SIM & DSS
+      </button>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
+
+    <!-- BANNER SKEMA MONETISASI RINGKAS -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4 mb-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-xs">
+      <div>
+        <span class="font-bold text-blue-900 text-sm">Skema Apresiasi Penemu & Keberlanjutan Platform:</span>
+        <p class="text-slate-600 mt-0.5">
+          • <b>Barang Biasa</b> (Tumbler, Charger, Payung): <b>Rp10.000</b> (Rp7.000 Penemu + Rp3.000 Kas Web) &nbsp;|&nbsp;
+          • <b>Barang Penting</b> (KTM, Kunci, Dompet, HP): <b>Rp20.000</b> (Rp15.000 Penemu + Rp5.000 Kas Web)
+        </p>
+      </div>
+      <span class="bg-blue-50 text-blue-800 border border-blue-200 px-3 py-1.5 rounded-lg font-semibold shrink-0">
+        Anti-Bypass: Kontak Terkunci Hingga QRIS Lunas
+      </span>
+    </div>
+
+    <!-- ==================== TAB 1: DITEMUKAN (CASE 2 & CASE 3) ==================== -->
+    <section id="view-ditemukan" class="space-y-4">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Katalog Barang Ditemukan (Case 2 Web & Case 3 Bot WA)</h2>
+          <p class="text-xs text-slate-500">Nomor WhatsApp penemu disensor otomatis. Jawab pertanyaan verifikasi & tebus akses untuk membuka kontak.</p>
+        </div>
+        <div class="flex gap-2 w-full sm:w-auto">
+          <select id="filterSource" onchange="renderDitemukan()" class="text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            <option value="ALL">Semua Sumber (Web & Bot WA)</option>
+            <option value="WA_BOT">Via Grup WA (Bot AI)</option>
+            <option value="WEB">Via Input Web</option>
+          </select>
+          <input type="text" id="searchDitemukan" onkeyup="renderDitemukan()" placeholder="Cari kunci, KTM, HP..." class="text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white w-full sm:w-52" />
+        </div>
+      </div>
+
+      <div id="listDitemukan" class="grid md:grid-cols-2 gap-4">
+        <div class="col-span-2 text-center py-10 text-slate-400 text-sm">Memuat data dari Supabase...</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DICARI / BOUNTY (CASE 1) ==================== -->
+    <section id="view-dicari" class="hidden space-y-4">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Daftar Barang Dicari Pemilik — Sistem Bounty Escrow (Case 1)</h2>
+        <p class="text-xs text-slate-500">Pemilik telah mendepositkan hadiah di awal. Fitur chat otomatis menyensor nomor HP sampai serah terima dikonfirmasi.</p>
+      </div>
+
+      <div id="listDicari" class="grid md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 3: FORM LAPOR (CASE 1 & CASE 2) ==================== -->
+    <section id="view-lapor" class="hidden grid md:grid-cols-2 gap-6">
+      <!-- FORM CASE 1 -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <span class="bg-rose-100 text-rose-700 text-xs font-bold px-2.5 py-1 rounded">CASE 1 • PEMILIK KEHILANGAN</span>
+        <h3 class="text-lg font-bold text-slate-900 mt-2 mb-1">Lapor Kehilangan & Pasang Bounty</h3>
+        <p class="text-xs text-slate-500 mb-4">Deposit hadiah dilakukan di awal via QRIS agar laporan tayang dengan status terverifikasi.</p>
+
+        <form onsubmit="handleSubmitHilang(event)" class="space-y-3 text-sm">
+          <div>
+            <label class="block font-semibold text-xs mb-1">Nama & Ciri Barang Hilang</label>
+            <input type="text" id="hilangName" required placeholder="Contoh: Kunci Motor Honda + Gantungan Biru" class="w-full border border-slate-300 rounded-lg p-2.5" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-xs mb-1">Kategori & Tarif Hadiah</label>
+              <select id="hilangCategory" class="w-full border border-slate-300 rounded-lg p-2.5">
+                <option value="Penting">Barang Penting (Rp20.000)</option>
+                <option value="Biasa">Barang Biasa (Rp10.000)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-xs mb-1">Zona Gedung FEB</label>
+              <select id="hilangZone" class="w-full border border-slate-300 rounded-lg p-2.5">
+                <option value="Gedung L4">Gedung L4</option>
+                <option value="Gedung L1">Gedung L1</option>
+                <option value="Gedung L2">Gedung L2</option>
+                <option value="Gedung L3">Gedung L3</option>
+                <option value="Area Parkir & Kantin">Area Parkir & Kantin</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-xs mb-1">Detail Lokasi Terakhir</label>
+            <input type="text" id="hilangLocation" required placeholder="Contoh: Gedung L4 - Ruang 601 atau Parkiran Motor" class="w-full border border-slate-300 rounded-lg p-2.5" />
+          </div>
+          <div>
+            <label class="block font-semibold text-xs mb-1">Nomor WhatsApp Pemilik</label>
+            <input type="text" id="hilangPhone" required placeholder="08xxxxxxxxxx" class="w-full border border-slate-300 rounded-lg p-2.5" />
+          </div>
+          <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-lg transition">
+            Lanjut Bayar Deposit Escrow (QRIS)
+          </button>
+        </form>
+      </div>
+
+      <!-- FORM CASE 2 -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded">CASE 2 • PENEMU BARANG</span>
+        <h3 class="text-lg font-bold text-slate-900 mt-2 mb-1">Input Barang Ditemukan</h3>
+        <p class="text-xs text-slate-500 mb-4">Nomor WA kamu otomatis disensor sistem dan kamu berhak atas 70%–75% biaya tebus saat diklaim.</p>
+
+        <form onsubmit="handleSubmitTemuan(event)" class="space-y-3 text-sm">
+          <div>
+            <label class="block font-semibold text-xs mb-1">Nama Barang Ditemukan</label>
+            <input type="text" id="temuanName" required placeholder="Contoh: KTM Manajemen a.n. Budi" class="w-full border border-slate-300 rounded-lg p-2.5" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-xs mb-1">Kategori Barang</label>
+              <select id="temuanCategory" class="w-full border border-slate-300 rounded-lg p-2.5">
+                <option value="Penting">Barang Penting (Tebus Rp20.000)</option>
+                <option value="Biasa">Barang Biasa (Tebus Rp10.000)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-xs mb-1">Zona Gedung FEB</label>
+              <select id="temuanZone" class="w-full border border-slate-300 rounded-lg p-2.5">
+                <option value="Gedung L4">Gedung L4</option>
+                <option value="Gedung L1">Gedung L1</option>
+                <option value="Gedung L2">Gedung L2</option>
+                <option value="Gedung L3">Gedung L3</option>
+                <option value="Area Parkir & Kantin">Area Parkir & Kantin</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-xs mb-1">Lokasi Temuan</label>
+              <input type="text" id="temuanLocation" required placeholder="Contoh: L4 - R.716" class="w-full border border-slate-300 rounded-lg p-2.5" />
+            </div>
+            <div>
+              <label class="block font-semibold text-xs mb-1">Posisi Barang Saat Ini</label>
+              <select id="temuanCustody" class="w-full border border-slate-300 rounded-lg p-2.5">
+                <option value="Dititipkan Pos Satpam FEB">Dititipkan Pos Satpam FEB</option>
+                <option value="Dipegang Penemu">Dipegang Penemu</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-xs mb-1">Pertanyaan Verifikasi (Keamanan Klaim)</label>
+            <input type="text" id="temuanQuestion" required placeholder="Contoh: Sebutkan 3 digit terakhir NIM / warna wallpaper!" class="w-full border border-slate-300 rounded-lg p-2.5" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-xs mb-1">Jawaban Kunci</label>
+              <input type="text" id="temuanAnswer" required placeholder="Contoh: 142" class="w-full border border-slate-300 rounded-lg p-2.5" />
+            </div>
+            <div>
+              <label class="block font-semibold text-xs mb-1">No. WA Penemu (Untuk Bagi Hasil)</label>
+              <input type="text" id="temuanPhone" required placeholder="08xxxxxxxxxx" class="w-full border border-slate-300 rounded-lg p-2.5" />
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg transition">
+            Publikasikan Barang Temuan
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: DASHBOARD SIM & DSS ==================== -->
+    <section id="view-dashboard" class="hidden space-y-6">
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Dashboard Executive SIM & Decision Support System (DSS)</h2>
+          <p class="text-xs text-slate-500">Monitoring monetisasi platform, peringatan eskalasi penitipan satpam (>24 jam), dan pemetaan titik rawan FEB UNNES.</p>
+        </div>
+        <button onclick="resetDemoStatus()" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-3 py-2 rounded-lg">
+          ↺ Reset Semua Status ke OPEN (Untuk Demo)
+        </button>
+      </div>
+
+      <!-- KPI MONETISASI & OPERASIONAL -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500">Total Laporan Terdata</p>
+          <p id="kpiTotalItems" class="text-2xl font-extrabold text-blue-950 mt-1">0</p>
+          <p id="kpiSourceSplit" class="text-[11px] text-slate-500 mt-1">Web: 0 | Bot WA: 0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500">Total Perputaran Dana</p>
+          <p id="kpiTotalGross" class="text-2xl font-extrabold text-slate-900 mt-1">Rp0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Dari transaksi tebus & bounty</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500">Hak Apresiasi Penemu</p>
+          <p id="kpiFinderShare" class="text-2xl font-extrabold text-emerald-600 mt-1">Rp0</p>
+          <p class="text-[11px] text-slate-500 mt-1">70%–75% disalurkan ke penemu</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500">Kas Operasional Platform</p>
+          <p id="kpiPlatformShare" class="text-2xl font-extrabold text-amber-600 mt-1">Rp0</p>
+          <p class="text-[11px] text-slate-500 mt-1">25%–30% kas keberlanjutan web</p>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- DSS ALERT: ESKALASI PENITIPAN > 24 JAM -->
+        <div class="bg-white p-5 rounded-xl border border-amber-300 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-amber-900 text-sm">⚠️ Peringatan DSS: Barang Dipegang Penemu > 24 Jam</h3>
+            <span id="dssAlertCount" class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-0.5 rounded-full">0 Item</span>
+          </div>
+          <p class="text-xs text-slate-600 mb-3">Rekomendasi sistem agar penemu segera menitipkan barang ke <b>Pos Satpam Gedung L1 FEB</b> demi keamanan aset.</p>
+          <div id="dssAlertList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- ANALITIK TITIK RAWAN KEHILANGAN FEB -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-blue-950 text-sm mb-1">📊 Analitik Titik Rawan Barang Tertinggal (FEB UNNES)</h3>
+          <p class="text-xs text-slate-500 mb-4">Dasar rekomendasi penempatan poster QR Code & patroli satpam fakultas.</p>
+          <div id="hotspotChart" class="space-y-3 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: VERIFIKASI & QRIS TEBUS (CASE 2 & 3) ==================== -->
+  <div id="modalKlaim" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-xs font-bold text-blue-700 uppercase">Verifikasi & Tebus Kontak</span>
+          <h3 id="modalKlaimTitle" class="font-bold text-lg text-slate-900">Nama Barang</h3>
+        </div>
+        <button onclick="closeModal('modalKlaim')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+
+      <!-- STEP 1: PERTANYAAN VERIFIKASI -->
+      <div id="klaimStep1" class="space-y-3">
+        <div class="bg-amber-50 border border-amber-200 p-3 rounded-lg text-xs">
+          <p class="font-bold text-amber-900">Pertanyaan Keamanan dari Penemu:</p>
+          <p id="modalKlaimQuestion" class="text-slate-800 mt-1 text-sm font-medium">"..."</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Jawaban Verifikasi Pemilik</label>
+          <input type="text" id="inputJawabanKlaim" placeholder="Ketik jawaban ciri barangmu..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+          <p id="klaimErrorMsg" class="hidden text-xs text-rose-600 mt-1 font-semibold">Jawaban belum sesuai dengan catatan penemu. Coba cek kembali!</p>
+        </div>
+        <button onclick="verifyAnswerStep()" class="w-full bg-blue-900 hover:bg-blue-950 text-white font-bold py-2.5 rounded-lg text-sm">
+          Verifikasi Jawaban & Lanjut QRIS
+        </button>
+      </div>
+
+      <!-- STEP 2: SIMULASI QRIS -->
+      <div id="klaimStep2" class="hidden space-y-3 text-center">
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs p-2.5 rounded-lg font-semibold">
+          ✓ Verifikasi Kepemilikan Cocok! Silakan selesaikan pembayaran tebus.
+        </div>
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+          <p class="text-xs font-bold text-slate-500">QRIS LOST & FOUND FEB UNNES</p>
+          <img id="qrisImageKlaim" src="" alt="QRIS Simulasi" class="w-40 h-40 mx-auto my-2 rounded-lg border bg-white p-1" />
+          <p id="qrisNominalKlaim" class="text-lg font-extrabold text-blue-950">Rp20.000</p>
+          <p id="qrisSplitKlaim" class="text-[11px] text-slate-500">Rincian: Rp15.000 Penemu + Rp5.000 Kas Platform</p>
+        </div>
+        <button onclick="confirmPaymentKlaim()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-sm">
+          ✓ Simulasikan Pembayaran QRIS Berhasil
+        </button>
+      </div>
+
+      <!-- STEP 3: KONTAK TERBUKA -->
+      <div id="klaimStep3" class="hidden space-y-3 text-center">
+        <div class="bg-emerald-600 text-white p-4 rounded-xl">
+          <p class="text-xs uppercase font-bold tracking-wider">Pembayaran Lunas • Akses Terbuka</p>
+          <p id="unlockedPhoneText" class="text-xl font-extrabold font-mono mt-1">089653501070</p>
+          <p id="unlockedCustodyText" class="text-xs text-emerald-100 mt-1">Posisi: Dipegang Penemu</p>
+        </div>
+        <a id="waDirectLink" href="#" target="_blank" class="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-lg text-sm">
+          Hubungi Penemu via WhatsApp Sekarang ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: QRIS DEPOSIT ESCROW (CASE 1) ==================== -->
+  <div id="modalDeposit" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
+      <div class="flex justify-between items-center text-left">
+        <h3 class="font-bold text-lg text-slate-900">Deposit Escrow Hadiah (Case 1)</h3>
+        <button onclick="closeModal('modalDeposit')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 text-left">Dana ditahan aman oleh sistem (<i>Escrow</i>) dan hanya cair ke penemu setelah barang kamu terima.</p>
+      <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+        <p class="text-xs font-bold text-slate-500">QRIS ESCROW FEB UNNES</p>
+        <img id="qrisImageDeposit" src="" alt="QRIS Deposit" class="w-40 h-40 mx-auto my-2 rounded-lg border bg-white p-1" />
+        <p id="qrisNominalDeposit" class="text-lg font-extrabold text-rose-600">Rp20.000</p>
+        <p id="qrisSplitDeposit" class="text-[11px] text-slate-500">Rp15.000 Hadiah Penemu + Rp5.000 Admin Web</p>
+      </div>
+      <button onclick="confirmDepositEscrow()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-lg text-sm">
+        ✓ Simulasikan Bayar Deposit & Tayangkan
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: CHAT ANTI-BYPASS (CASE 1) ==================== -->
+  <div id="modalChat" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
+      <div class="flex justify-between items-start border-b pb-2">
+        <div>
+          <span class="text-[11px] font-bold text-rose-600">CHAT AMAN IN-APP (ANTI-BYPASS)</span>
+          <h3 id="chatItemTitle" class="font-bold text-base text-slate-900">Barang Dicari</h3>
+        </div>
+        <button onclick="closeModal('modalChat')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <div id="chatMessages" class="h-48 overflow-y-auto bg-slate-50 border rounded-lg p-3 space-y-2 text-xs">
+        <div class="bg-blue-100 text-blue-950 p-2 rounded-lg max-w-[85%]">
+          <b>Sistem:</b> Ketik pesan koordinasi di sini. Nomor HP / tautan WA otomatis disensor sampai serah terima dikonfirmasi.
+        </div>
+      </div>
+      <form onsubmit="sendSafeChat(event)" class="flex gap-2">
+        <input type="text" id="chatInput" placeholder="Coba ketik nomor HP 0812xxx untuk tes sensor..." class="flex-1 border rounded-lg px-3 py-2 text-xs" required />
+        <button type="submit" class="bg-blue-900 text-white text-xs font-bold px-3 py-2 rounded-lg">Kirim</button>
+      </form>
+      <button onclick="confirmHandoverBounty()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg text-xs">
+        ✓ Konfirmasi Barang Diterima (Cairkan Bounty ke Penemu)
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== KONFIGURASI SUPABASE ====================
+    const SUPABASE_URL = 'https://gbffzgqmdcnmzlcrnbee.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_xZSBxlXbMmnMDC0ob6MMnw_kkDEua5Z';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let allItems = [];
+    let allTransactions = [];
+    let unlockedIds = new Set();
+    let activeClaimItem = null;
+    let pendingDepositPayload = null;
+    let activeChatItem = null;
+
+    // ==================== HELPER FUNCTIONS ====================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function maskPhone(phone) {
+      const clean = String(phone || '').replace(/\D/g, '');
+      if (clean.length < 8) return '08XX-XXXX-XXXX';
+      return `${clean.slice(0, 4)}-XXXX-${clean.slice(-4)}`;
+    }
+
+    function formatRupiah(num) {
+      return 'Rp' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function getShareSplit(amount) {
+      return Number(amount) >= 20000
+        ? { total: 20000, finder: 15000, platform: 5000 }
+        : { total: 10000, finder: 7000, platform: 3000 };
+    }
+
+    function timeAgo(isoStr) {
+      const diffHours = Math.floor((new Date() - new Date(isoStr)) / (1000 * 60 * 60));
+      if (diffHours < 1) return 'Baru saja';
+      if (diffHours < 24) return `${diffHours} jam lalu`;
+      return `${Math.floor(diffHours / 24)} hari lalu (${diffHours} jam)`;
+    }
+
+    function switchTab(tabName) {
+      ['ditemukan', 'dicari', 'lapor', 'dashboard'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-${t}`);
+        btn.classList.remove('border-amber-400', 'text-amber-300');
+        btn.classList.add('border-transparent', 'text-blue-200');
+      });
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.remove('border-transparent', 'text-blue-200');
+      activeBtn.classList.add('border-amber-400', 'text-amber-300');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // ==================== LOAD DATA DARI SUPABASE ====================
+    async function loadAllData() {
+      const { data: items, error: errItems } = await db
+        .from('items')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (errItems) {
+        document.getElementById('dbStatus').innerText = '● Gagal Koneksi DB';
+        console.error(errItems);
+        return;
+      }
+
+      const { data: txs } = await db
+        .from('transactions')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      allItems = items || [];
+      allTransactions = txs || [];
+
+      renderDitemukan();
+      renderDicari();
+      renderDashboard();
+    }
+
+    // ==================== RENDER TAB 1: DITEMUKAN ====================
+    function renderDitemukan() {
+      const srcFilter = document.getElementById('filterSource').value;
+      const keyword = document.getElementById('searchDitemukan').value.toLowerCase();
+
+      const filtered = allItems.filter(item => {
+        if (item.type !== 'DITEMUKAN') return false;
+        if (srcFilter !== 'ALL' && item.source !== srcFilter) return false;
+        if (keyword && !item.item_name.toLowerCase().includes(keyword) && !item.location.toLowerCase().includes(keyword)) return false;
+        return true;
+      });
+
+      document.getElementById('badge-ditemukan').innerText = allItems.filter(i => i.type === 'DITEMUKAN' && i.status === 'OPEN').length;
+
+      const container = document.getElementById('listDitemukan');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="col-span-2 bg-white p-8 rounded-xl text-center text-slate-500 text-sm border">Belum ada data barang temuan yang cocok.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const isUnlocked = unlockedIds.has(item.id) || item.status === 'CLAIMED';
+        const isBot = item.source === 'WA_BOT';
+        const sourceBadge = isBot
+          ? `<span class="bg-purple-100 text-purple-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">🤖 Via Grup WA (Bot)</span>`
+          : `<span class="bg-sky-100 text-sky-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">🌐 Via Input Web</span>`;
+
+        const statusBadge = item.status === 'CLAIMED'
+          ? `<span class="bg-slate-200 text-slate-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">✓ Sudah Diklaim</span>`
+          : `<span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Tersedia</span>`;
+
+        const phoneDisplay = isUnlocked
+          ? `<span class="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${escapeHtml(item.contact_phone)} (Terbuka)</span>`
+          : `<span class="font-mono text-slate-700 bg-slate-200 px-2 py-0.5 rounded">🔒 ${maskPhone(item.contact_phone)}</span>`;
+
+        const actionBtn = item.status === 'CLAIMED'
+          ? `<button disabled class="w-full bg-slate-200 text-slate-500 font-semibold py-2 rounded-lg text-xs cursor-not-allowed">Barang Sudah Kembali ke Pemilik</button>`
+          : `<button onclick="openClaimModal(${item.id})" class="w-full bg-blue-900 hover:bg-blue-950 text-white font-bold py-2.5 rounded-lg text-xs transition">
+              Klaim & Tebus Kontak (${formatRupiah(item.reward_amount)})
+             </button>`;
+
+        return `
+          <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                <div class="flex gap-1.5 flex-wrap">${sourceBadge} ${statusBadge}</div>
+                <span class="text-[11px] text-slate-400">${timeAgo(item.created_at)}</span>
+              </div>
+              <h3 class="font-bold text-base text-slate-900">${escapeHtml(item.item_name)}</h3>
+              <p class="text-xs text-slate-600 mt-1">📍 Lokasi: <b>${escapeHtml(item.location)}</b> (${escapeHtml(item.floor_zone)})</p>
+              <p class="text-xs text-slate-600 mt-0.5">🛡️ Posisi: <b>${escapeHtml(item.custody_status)}</b></p>
+              <p class="text-xs text-slate-600 mt-2">📞 Kontak Penemu: ${phoneDisplay}</p>
+            </div>
+            ${actionBtn}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== RENDER TAB 2: DICARI (BOUNTY) ====================
+    function renderDicari() {
+      const dicariList = allItems.filter(i => i.type === 'DICARI');
+      document.getElementById('badge-dicari').innerText = dicariList.filter(i => i.status === 'OPEN').length;
+
+      const container = document.getElementById('listDicari');
+      if (dicariList.length === 0) {
+        container.innerHTML = `<div class="col-span-2 bg-white p-8 rounded-xl text-center text-slate-500 text-sm border">Belum ada laporan kehilangan.</div>`;
+        return;
+      }
+
+      container.innerHTML = dicariList.map(item => {
+        const split = getShareSplit(item.reward_amount);
+        const btn = item.status === 'CLAIMED'
+          ? `<button disabled class="w-full bg-slate-200 text-slate-500 font-semibold py-2 rounded-lg text-xs">✓ Barang Ditemukan & Bounty Cair</button>`
+          : `<button onclick="openSafeChat(${item.id})" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-lg text-xs transition">
+              Saya Menemukan Barang Ini (Chat Aman)
+             </button>`;
+
+        return `
+          <div class="bg-white rounded-xl p-5 border border-rose-200 shadow-sm flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex justify-between items-center gap-2 mb-2">
+                <span class="bg-rose-100 text-rose-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">💰 Bounty Terverifikasi • ${formatRupiah(item.reward_amount)}</span>
+                <span class="text-[11px] text-slate-400">${timeAgo(item.created_at)}</span>
+              </div>
+              <h3 class="font-bold text-base text-slate-900">${escapeHtml(item.item_name)}</h3>
+              <p class="text-xs text-slate-600 mt-1">📍 Perkiraan Hilang: <b>${escapeHtml(item.location)}</b></p>
+              <p class="text-xs text-emerald-700 font-semibold mt-1">🎁 Hak Penemu: ${formatRupiah(split.finder)} (Escrow Aman)</p>
+              <p class="text-xs text-slate-500 mt-1">📞 Pemilik: <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">🔒 ${maskPhone(item.contact_phone)}</span></p>
+            </div>
+            ${btn}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== ALUR MODAL KLAIM & QRIS (CASE 2 & 3) ====================
+    function openClaimModal(itemId) {
+      activeClaimItem = allItems.find(i => i.id === itemId);
+      if (!activeClaimItem) return;
+
+      document.getElementById('modalKlaimTitle').innerText = activeClaimItem.item_name;
+      document.getElementById('modalKlaimQuestion').innerText = `"${activeClaimItem.verification_question || 'Sebutkan ciri khusus barang ini!'}"`;
+      document.getElementById('inputJawabanKlaim').value = '';
+      document.getElementById('klaimErrorMsg').classList.add('hidden');
+
+      document.getElementById('klaimStep1').classList.remove('hidden');
+      document.getElementById('klaimStep2').classList.add('hidden');
+      document.getElementById('klaimStep3').classList.add('hidden');
+      document.getElementById('modalKlaim').classList.remove('hidden');
+    }
+
+    function verifyAnswerStep() {
+      const userAns = document.getElementById('inputJawabanKlaim').value.trim().toLowerCase();
+      const correctAns = (activeClaimItem.verification_answer || '').trim().toLowerCase();
+
+      if (!userAns || (correctAns && !userAns.includes(correctAns) && !correctAns.includes(userAns))) {
+        document.getElementById('klaimErrorMsg').classList.remove('hidden');
+        return;
+      }
+
+      const split = getShareSplit(activeClaimItem.reward_amount);
+      document.getElementById('qrisNominalKlaim').innerText = formatRupiah(split.total);
+      document.getElementById('qrisSplitKlaim').innerText = `Rincian: ${formatRupiah(split.finder)} Penemu + ${formatRupiah(split.platform)} Kas Platform`;
+      document.getElementById('qrisImageKlaim').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=QRIS-FEB-UNNES-TEBUS-${activeClaimItem.id}-${split.total}`;
+
+      document.getElementById('klaimStep1').classList.add('hidden');
+      document.getElementById('klaimStep2').classList.remove('hidden');
+    }
+
+    async function confirmPaymentKlaim() {
+      const split = getShareSplit(activeClaimItem.reward_amount);
+
+      await db.from('transactions').insert([{
+        item_id: activeClaimItem.id,
+        payer_role: 'PEMILIK_TEBUS',
+        total_amount: split.total,
+        finder_share: split.finder,
+        platform_share: split.platform,
+        payment_status: 'PAID'
+      }]);
+
+      await db.from('items').update({ status: 'CLAIMED' }).eq('id', activeClaimItem.id);
+      unlockedIds.add(activeClaimItem.id);
+
+      const cleanWa = activeClaimItem.contact_phone.replace(/^0/, '62').replace(/\D/g, '');
+      document.getElementById('unlockedPhoneText').innerText = activeClaimItem.contact_phone;
+      document.getElementById('unlockedCustodyText').innerText = `Posisi Barang: ${activeClaimItem.custody_status} (${activeClaimItem.location})`;
+      document.getElementById('waDirectLink').href = `https://wa.me/${cleanWa}?text=${encodeURIComponent('Halo kak, saya pemilik barang "' + activeClaimItem.item_name + '" yang sudah tebus verifikasi di Web Lost & Found FEB UNNES.')}`;
+
+      document.getElementById('klaimStep2').classList.add('hidden');
+      document.getElementById('klaimStep3').classList.remove('hidden');
+      await loadAllData();
+    }
+
+    // ==================== SUBMIT CASE 1 & CASE 2 ====================
+    function handleSubmitHilang(e) {
+      e.preventDefault();
+      const cat = document.getElementById('hilangCategory').value;
+      const reward = cat === 'Penting' ? 20000 : 10000;
+      const split = getShareSplit(reward);
+
+      pendingDepositPayload = {
+        type: 'DICARI',
+        source: 'WEB',
+        item_name: document.getElementById('hilangName').value,
+        category: cat,
+        location: document.getElementById('hilangLocation').value,
+        floor_zone: document.getElementById('hilangZone').value,
+        custody_status: 'Dicari Pemilik',
+        reward_amount: reward,
+        verification_question: 'Konfirmasi via Chat Aman',
+        verification_answer: 'OK',
+        contact_phone: document.getElementById('hilangPhone').value,
+        status: 'OPEN'
+      };
+
+      document.getElementById('qrisNominalDeposit').innerText = formatRupiah(split.total);
+      document.getElementById('qrisSplitDeposit').innerText = `${formatRupiah(split.finder)} Hadiah Penemu + ${formatRupiah(split.platform)} Kas Platform`;
+      document.getElementById('qrisImageDeposit').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=QRIS-ESCROW-FEB-${reward}`;
+      document.getElementById('modalDeposit').classList.remove('hidden');
+    }
+
+    async function confirmDepositEscrow() {
+      if (!pendingDepositPayload) return;
+      const split = getShareSplit(pendingDepositPayload.reward_amount);
+
+      const { data } = await db.from('items').insert([pendingDepositPayload]).select();
+      if (data && data[0]) {
+        await db.from('transactions').insert([{
+          item_id: data[0].id,
+          payer_role: 'PEMILIK_DEPOSIT',
+          total_amount: split.total,
+          finder_share: split.finder,
+          platform_share: split.platform,
+          payment_status: 'PAID'
+        }]);
+      }
+
+      closeModal('modalDeposit');
+      eReset('hilang');
+      await loadAllData();
+      switchTab('dicari');
+    }
+
+    async function handleSubmitTemuan(e) {
+      e.preventDefault();
+      const cat = document.getElementById('temuanCategory').value;
+      const reward = cat === 'Penting' ? 20000 : 10000;
+
+      await db.from('items').insert([{
+        type: 'DITEMUKAN',
+        source: 'WEB',
+        item_name: document.getElementById('temuanName').value,
+        category: cat,
+        location: document.getElementById('temuanLocation').value,
+        floor_zone: document.getElementById('temuanZone').value,
+        custody_status: document.getElementById('temuanCustody').value,
+        reward_amount: reward,
+        verification_question: document.getElementById('temuanQuestion').value,
+        verification_answer: document.getElementById('temuanAnswer').value,
+        contact_phone: document.getElementById('temuanPhone').value,
+        status: 'OPEN'
+      }]);
+
+      eReset('temuan');
+      await loadAllData();
+      switchTab('ditemukan');
+    }
+
+    function eReset(prefix) {
+      if (prefix === 'hilang') {
+        document.getElementById('hilangName').value = '';
+        document.getElementById('hilangLocation').value = '';
+        document.getElementById('hilangPhone').value = '';
+      } else {
+        document.getElementById('temuanName').value = '';
+        document.getElementById('temuanLocation').value = '';
+        document.getElementById('temuanQuestion').value = '';
+        document.getElementById('temuanAnswer').value = '';
+        document.getElementById('temuanPhone').value = '';
+      }
+    }
+
+    // ==================== CHAT ANTI-BYPASS (CASE 1) ====================
+    function openSafeChat(itemId) {
+      activeChatItem = allItems.find(i => i.id === itemId);
+      document.getElementById('chatItemTitle').innerText = activeChatItem.item_name;
+      document.getElementById('modalChat').classList.remove('hidden');
+    }
+
+    function sendSafeChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      // Sensor otomatis nomor HP / WA agar tidak bypass pembayaran
+      const censored = input.value.replace(/(\+62|62|0)8[0-9\-\s]{6,13}/g, '[KONTAK DISENSOR SISTEM]');
+      const box = document.getElementById('chatMessages');
+      box.innerHTML += `<div class="bg-emerald-600 text-white p-2 rounded-lg ml-auto max-w-[85%]"><b>Penemu:</b> ${escapeHtml(censored)}</div>`;
+      box.scrollTop = box.scrollHeight;
+      input.value = '';
+    }
+
+    async function confirmHandoverBounty() {
+      if (!activeChatItem) return;
+      await db.from('items').update({ status: 'CLAIMED' }).eq('id', activeChatItem.id);
+      closeModal('modalChat');
+      await loadAllData();
+      alert('Serah terima berhasil! Dana Escrow otomatis dicairkan ke penemu.');
+    }
+
+    // ==================== RENDER TAB 4: DASHBOARD SIM & DSS ====================
+    function renderDashboard() {
+      const totalItems = allItems.length;
+      const webCount = allItems.filter(i => i.source === 'WEB').length;
+      const botCount = allItems.filter(i => i.source === 'WA_BOT').length;
+
+      // Hitung monetisasi dari tabel transactions + item claimed
+      let gross = 0, finder = 0, platform = 0;
+      if (allTransactions.length > 0) {
+        allTransactions.forEach(t => {
+          gross += Number(t.total_amount || 0);
+          finder += Number(t.finder_share || 0);
+          platform += Number(t.platform_share || 0);
+        });
+      } else {
+        allItems.filter(i => i.status === 'CLAIMED').forEach(i => {
+          const s = getShareSplit(i.reward_amount);
+          gross += s.total; finder += s.finder; platform += s.platform;
+        });
+      }
+
+      document.getElementById('kpiTotalItems').innerText = totalItems;
+      document.getElementById('kpiSourceSplit').innerText = `Web: ${webCount} | Bot WA: ${botCount}`;
+      document.getElementById('kpiTotalGross').innerText = formatRupiah(gross);
+      document.getElementById('kpiFinderShare').innerText = formatRupiah(finder);
+      document.getElementById('kpiPlatformShare').innerText = formatRupiah(platform);
+
+      // DSS 1: Cek barang > 24 jam belum dititipkan satpam
+      const overdueItems = allItems.filter(item => {
+        const hours = (new Date() - new Date(item.created_at)) / (1000 * 60 * 60);
+        return item.type === 'DITEMUKAN' && item.status === 'OPEN' && item.custody_status === 'Dipegang Penemu' && hours > 24;
+      });
+
+      document.getElementById('dssAlertCount').innerText = `${overdueItems.length} Item`;
+      const alertBox = document.getElementById('dssAlertList');
+      alertBox.innerHTML = overdueItems.length === 0
+        ? `<p class="text-emerald-700 font-semibold">✓ Semua barang temuan aman / sudah berada di Pos Satpam FEB.</p>`
+        : overdueItems.map(item => `
+            <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg flex justify-between items-center gap-2">
+              <div>
+                <p class="font-bold text-slate-900">${escapeHtml(item.item_name)}</p>
+                <p class="text-slate-600">${escapeHtml(item.location)} • Tertahan ${timeAgo(item.created_at)}</p>
+              </div>
+              <button onclick="escalateToSatpam(${item.id})" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-2.5 py-1.5 rounded text-[11px] shrink-0">
+                Titipkan Satpam
+              </button>
+            </div>
+          `).join('');
+
+      // DSS 2: Titik Rawan Kehilangan FEB UNNES
+      const zones = ['Gedung L4', 'Gedung L1', 'Gedung L2', 'Gedung L3', 'Area Parkir & Kantin'];
+      const chartBox = document.getElementById('hotspotChart');
+      chartBox.innerHTML = zones.map(z => {
+        const count = allItems.filter(i => i.floor_zone === z).length;
+        const pct = totalItems > 0 ? Math.round((count / totalItems) * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between font-semibold mb-1">
+              <span>${z}</span>
+              <span>${count} Laporan (${pct}%)</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-2.5">
+              <div class="bg-blue-900 h-2.5 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function escalateToSatpam(id) {
+      await db.from('items').update({ custody_status: 'Dititipkan Pos Satpam FEB' }).eq('id', id);
+      await loadAllData();
+    }
+
+    async function resetDemoStatus() {
+      await db.from('items').update({ status: 'OPEN' }).neq('id', 0);
+      unlockedIds.clear();
+      await loadAllData();
+      alert('Seluruh status barang dikembalikan ke OPEN untuk simulasi presentasi!');
+    }
+
+    // Inisialisasi saat web dibuka
+    loadAllData();
+  </script>
+</body>
+</html>
