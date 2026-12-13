@@ -39,7 +39,7 @@
         1. DITEMUKAN (Tebus Klaim) <span id="badge-ditemukan" class="ml-1 bg-white/20 px-2 py-0.5 rounded-full text-xs">0</span>
       </button>
       <button onclick="switchTab('dicari')" id="tab-dicari" class="tab-btn px-4 py-3 font-semibold border-b-2 border-transparent text-blue-200 hover:text-white whitespace-nowrap">
-        2. DICARI (Bounty & Info Hilang) <span id="badge-dicari" class="ml-1 bg-white/20 px-2 py-0.5 rounded-full text-xs">0</span>
+        2. DICARI (Bounty & Tebus Penemu) <span id="badge-dicari" class="ml-1 bg-white/20 px-2 py-0.5 rounded-full text-xs">0</span>
       </button>
       <button onclick="switchTab('lapor')" id="tab-lapor" class="tab-btn px-4 py-3 font-semibold border-b-2 border-transparent text-blue-200 hover:text-white whitespace-nowrap">
         + Lapor Hilang / Temuan
@@ -93,11 +93,14 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: DICARI / BOUNTY (CASE 1 & BOT WA) ==================== -->
+    <!-- ==================== TAB 2: DICARI (PRE-PAID ESCROW & POST-MATCH WA) ==================== -->
     <section id="view-dicari" class="hidden space-y-4">
       <div>
-        <h2 class="text-lg font-bold text-slate-900">Daftar Barang Dicari Pemilik (Bounty Escrow & Info Hilang Grup WA)</h2>
-        <p class="text-xs text-slate-500">Alur Bounty: Penemu chat WA pemilik untuk ketemuan & cek kecocokan barang $\rightarrow$ Minta Kode 4-Digit dari pemilik $\rightarrow$ Kunci hadiah ke Dompet Penemu.</p>
+        <h2 class="text-lg font-bold text-slate-900">Daftar Barang Dicari Pemilik (Pre-Paid Bounty & Post-Match Bot WA)</h2>
+        <p class="text-xs text-slate-500">
+          <b>Input Web:</b> Pemilik sudah deposit di awal (klaim hadiah memakai Kode 4-Digit). &nbsp;|&nbsp;
+          <b>Laporan Grup WA:</b> Penemu kunci klaim temuan dulu $\rightarrow$ Pemilik bayar QRIS DANA untuk membuka kontak penemu.
+        </p>
       </div>
 
       <div id="listDicari" class="grid md:grid-cols-2 gap-5"></div>
@@ -270,7 +273,7 @@
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs text-slate-500">Dana Masuk QRIS DANA</p>
           <p id="kpiTotalGross" class="text-2xl font-extrabold text-slate-900 mt-1">Rp0</p>
-          <p class="text-[11px] text-slate-500 mt-1">Total transaksi escrow & tebus</p>
+          <p id="kpiPlatformShareDetail" class="text-[11px] text-slate-500 mt-1">Total transaksi escrow & tebus</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs text-slate-500">Hak Apresiasi Penemu</p>
@@ -404,7 +407,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 2: QRIS DANA DEPOSIT ESCROW (CASE 1) ==================== -->
+  <!-- ==================== MODAL 2: QRIS DANA DEPOSIT ESCROW (CASE 1 WEB) ==================== -->
   <div id="modalDeposit" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
       <div class="flex justify-between items-center text-left">
@@ -424,12 +427,12 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 3: KOORDINASI WA & KLAIM BOUNTY (CASE 1 BARU) ==================== -->
+  <!-- ==================== MODAL 3: KLAIM BOUNTY PRE-PAID (CASE 1 INPUT WEB) ==================== -->
   <div id="modalBountyFlow" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex justify-between items-start border-b pb-2">
         <div>
-          <span class="text-[11px] font-bold text-rose-600">ALUR PENEMUAN BARANG DICARI</span>
+          <span id="bountyModalTag" class="text-[11px] font-bold text-rose-600">BOUNTY ESCROW (PRE-PAID)</span>
           <h3 id="bountyItemTitle" class="font-bold text-base text-slate-900">Barang Dicari</h3>
         </div>
         <button onclick="closeModal('modalBountyFlow')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
@@ -445,12 +448,76 @@
 
       <div class="border-t pt-3 space-y-2.5 text-xs">
         <p class="font-bold text-slate-900">Langkah 2: Masukkan Nomor WA & Kode Rahasia Pemilik</p>
-        <p class="text-slate-500">Masukkan nomor WA aktif (sebagai ID Dompet) & <b>Kode Serah Terima 4-Digit</b> dari pemilik. Pencairan minimal Rp10.000 dapat dikirim ke <b>DANA</b> (gratis admin) atau rekening/e-wallet lain saat penarikan.</p>
+        <p class="text-slate-500">Minta <b>Kode Serah Terima 4-Digit</b> dari pemilik saat barang diserahkan agar hadiah masuk ke Dompet Penemu.</p>
         <input type="text" id="bountyFinderPhoneInput" placeholder="Nomor WA Penemu (08xxxxxxxxxx)" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
         <input type="text" id="bountyHandoverCodeInput" maxlength="4" placeholder="Kode 4-Digit dari Pemilik (contoh: 4829)" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm font-mono tracking-widest" />
         <button id="btnSubmitBountyClaim" onclick="submitBountyFinderClaim()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-xs">
           ✓ Verifikasi Kode & Kunci Hadiah ke Dompet Saya
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4A: PENEMU KUNCI TEMUAN DARI LAPORAN WA (POST-MATCH) ==================== -->
+  <div id="modalWaFinderClaim" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-start border-b pb-2">
+        <div>
+          <span class="text-[11px] font-bold text-purple-700">LAPORAN GRUP WA • POST-MATCH ESCROW</span>
+          <h3 id="waFinderItemTitle" class="font-bold text-base text-slate-900">Barang Dicari</h3>
+        </div>
+        <button onclick="closeModal('modalWaFinderClaim')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+
+      <div class="bg-purple-50 border border-purple-200 p-3 rounded-lg text-xs text-purple-950 space-y-1">
+        <p class="font-bold">Cara Kerja (Anti-Bypass & Tetap Berbayar):</p>
+        <p>Karena laporan ini berasal dari grup WA, pemilik belum deposit di awal. Masukkan <b>Nomor WA Penemu</b> kamu di bawah. Nomor kamu tetap <b>disensor</b> sampai pemilik melunasi tarif tebus via QRIS DANA Bisnis.</p>
+      </div>
+
+      <div class="space-y-2.5 text-xs">
+        <label class="block font-bold text-slate-800">Nomor WhatsApp Penemu (ID Dompet Hadiah)</label>
+        <input type="text" id="waFinderPhoneInput" placeholder="08xxxxxxxxxx" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+        <p id="waFinderRewardInfo" class="text-[11px] text-emerald-700 font-semibold">Hak apresiasi kamu: Rp7.000 (masuk ke Dompet Penemu setelah pemilik bayar QRIS).</p>
+        <button id="btnConfirmWaFinder" onclick="submitWaFinderClaim()" class="w-full bg-purple-700 hover:bg-purple-800 text-white font-bold py-2.5 rounded-lg text-xs">
+          🔒 Kunci Temuan & Tagih Pembayaran ke Pemilik
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4B: PEMILIK BAYAR QRIS UNTUK BUKA KONTAK PENEMU (POST-MATCH) ==================== -->
+  <div id="modalWaOwnerPay" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
+      <div class="flex justify-between items-start text-left">
+        <div>
+          <span class="text-[11px] font-bold text-emerald-700">BARANG DITEMUKAN • TEBUS KONTAK PENEMU</span>
+          <h3 id="waOwnerItemTitle" class="font-bold text-base text-slate-900">Barang Dicari</h3>
+        </div>
+        <button onclick="closeModal('modalWaOwnerPay')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+
+      <div id="waOwnerPayStep1" class="space-y-3">
+        <p class="text-xs text-slate-600 text-left">Seorang mahasiswa telah menemukan barangmu! Selesaikan pembayaran <b>QRIS DANA Bisnis</b> di bawah ini untuk membuka nomor WhatsApp penemu:</p>
+        <div class="border border-sky-200 rounded-xl p-4 bg-sky-50/60">
+          <span class="bg-sky-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">QRIS DANA BISNIS • TEBUS PENEMU</span>
+          <img src="qris-dana.jpg" onerror="this.onerror=null;this.src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=DANA-TEBUS-PENEMU-FEB-UNNES'" alt="QRIS DANA" class="w-44 h-44 object-contain mx-auto my-2 rounded-lg border bg-white p-1" />
+          <p id="qrisNominalWaOwner" class="text-lg font-extrabold text-blue-950">Rp10.000</p>
+          <p id="qrisSplitWaOwner" class="text-[11px] text-slate-600">Rincian: Rp7.000 Saldo Penemu + Rp3.000 Kas Platform</p>
+        </div>
+        <button id="btnConfirmWaOwnerPay" onclick="confirmWaOwnerPayment()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-xs">
+          ✓ Saya Sudah Transfer QRIS DANA (Buka Kontak Penemu)
+        </button>
+      </div>
+
+      <div id="waOwnerPayStep2" class="hidden space-y-3">
+        <div class="bg-emerald-600 text-white p-4 rounded-xl">
+          <p class="text-xs uppercase font-bold tracking-wider">Pembayaran Lunas • Kontak Penemu Terbuka</p>
+          <p id="unlockedWaFinderText" class="text-xl font-extrabold font-mono mt-1">085713284374</p>
+          <p class="text-xs text-emerald-100 mt-1">Hadiah otomatis masuk ke Dompet Penemu.</p>
+        </div>
+        <a id="waFinderDirectLink" href="#" target="_blank" class="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-lg text-sm">
+          Hubungi Penemu via WhatsApp Sekarang ↗
+        </a>
       </div>
     </div>
   </div>
@@ -467,6 +534,7 @@
     let activeClaimItem = null;
     let pendingDepositPayload = null;
     let activeBountyItem = null;
+    let activeWaItem = null;
     let demoForce14Days = false;
 
     let lightboxImages = [];
@@ -512,9 +580,15 @@
       return 'Rp' + Number(num || 0).toLocaleString('id-ID');
     }
 
+    // Pastikan tidak ada item yang Rp0 (otomatis ikut kategori Penting=20rb / Biasa=10rb)
+    function getEffectiveReward(item) {
+      const val = Number(item && item.reward_amount ? item.reward_amount : 0);
+      if (val > 0) return val;
+      return (item && item.category === 'Penting') ? 20000 : 10000;
+    }
+
     function getShareSplit(amount) {
       const val = Number(amount || 0);
-      if (val <= 0) return { total: 0, finder: 0, platform: 0 };
       return val >= 20000
         ? { total: 20000, finder: 15000, platform: 5000 }
         : { total: 10000, finder: 7000, platform: 3000 };
@@ -696,6 +770,7 @@
       }
 
       container.innerHTML = filtered.map(item => {
+        const effectiveReward = getEffectiveReward(item);
         const isUnlocked = unlockedIds.has(item.id) || item.status === 'CLAIMED';
         const isBot = item.source === 'WA_BOT';
         const sourceBadge = isBot
@@ -713,7 +788,7 @@
         const actionBtn = item.status === 'CLAIMED'
           ? `<button disabled class="w-full bg-slate-200 text-slate-500 font-semibold py-2 rounded-lg text-xs cursor-not-allowed">Barang Sudah Kembali ke Pemilik</button>`
           : `<button onclick="openClaimModal(${item.id})" class="w-full bg-blue-900 hover:bg-blue-950 text-white font-bold py-2.5 rounded-lg text-xs transition">
-              Klaim & Tebus Kontak (${formatRupiah(item.reward_amount)})
+              Klaim & Tebus Kontak (${formatRupiah(effectiveReward)})
              </button>`;
 
         return `
@@ -735,10 +810,10 @@
       }).join('');
     }
 
-    // ==================== RENDER TAB 2: DICARI (BOUNTY & INFO WA) ====================
+    // ==================== RENDER TAB 2: DICARI (PRE-PAID WEB & POST-MATCH BOT WA) ====================
     function renderDicari() {
       const dicariList = allItems.filter(i => i.type === 'DICARI');
-      document.getElementById('badge-dicari').innerText = dicariList.filter(i => i.status === 'OPEN').length;
+      document.getElementById('badge-dicari').innerText = dicariList.filter(i => i.status !== 'CLAIMED').length;
 
       const container = document.getElementById('listDicari');
       if (dicariList.length === 0) {
@@ -747,19 +822,26 @@
       }
 
       container.innerHTML = dicariList.map(item => {
-        const split = getShareSplit(item.reward_amount);
-        const hasBounty = Number(item.reward_amount) > 0;
+        const effectiveReward = getEffectiveReward(item);
+        const split = getShareSplit(effectiveReward);
+        const isWebPrepaid = item.source !== 'WA_BOT';
         const ageDays = getAgeDays(item.created_at);
-        const isExpired14 = hasBounty && item.status === 'OPEN' && ageDays >= 14 && item.refund_status !== 'REFUNDED_80';
+        const isExpired14 = isWebPrepaid && item.status === 'OPEN' && ageDays >= 14 && item.refund_status !== 'REFUNDED_80';
 
-        const headerBadge = hasBounty
-          ? `<span class="bg-rose-100 text-rose-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">💰 Bounty Escrow • ${formatRupiah(item.reward_amount)}</span>`
-          : `<span class="bg-purple-100 text-purple-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">🤖 Info Hilang Grup WA (Non-Escrow)</span>`;
+        // Badge Status Utama
+        let headerBadge = '';
+        if (item.status === 'MATCHED') {
+          headerBadge = `<span class="bg-amber-100 text-amber-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full">🔔 Barang Ditemukan • Menunggu Pembayaran Pemilik (${formatRupiah(effectiveReward)})</span>`;
+        } else if (isWebPrepaid) {
+          headerBadge = `<span class="bg-rose-100 text-rose-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">💰 Bounty Escrow (Pre-Paid) • ${formatRupiah(effectiveReward)}</span>`;
+        } else {
+          headerBadge = `<span class="bg-purple-100 text-purple-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">🤖 Laporan WA • Tebus Temuan ${formatRupiah(effectiveReward)}</span>`;
+        }
 
         const expiredBanner = isExpired14
           ? `<div class="mt-2 p-2.5 bg-amber-50 border border-amber-300 rounded-lg text-[11px] text-amber-950 space-y-1.5">
               <p class="font-bold">⏰ Masa Bounty >14 Hari (${ageDays} hari)</p>
-              <p>Belum ketemu? Pemilik dapat memperpanjang gratis atau mengajukan refund 80% (${formatRupiah(item.reward_amount * 0.8)}).</p>
+              <p>Belum ketemu? Pemilik dapat memperpanjang gratis atau mengajukan refund 80% (${formatRupiah(effectiveReward * 0.8)}).</p>
               <div class="flex gap-1.5">
                 <button onclick="extendBounty(${item.id})" class="bg-blue-800 text-white px-2 py-1 rounded font-semibold">Perpanjang 14 Hari</button>
                 <button onclick="requestRefund80(${item.id})" class="bg-rose-600 text-white px-2 py-1 rounded font-semibold">Ajukan Refund 80%</button>
@@ -767,19 +849,36 @@
              </div>`
           : '';
 
+        // Info Kontak Penemu (jika sudah MATCHED atau CLAIMED)
+        let finderInfoLine = '';
+        if (item.status === 'MATCHED') {
+          finderInfoLine = `<p class="text-xs text-amber-800 font-semibold mt-1">📞 Penemu: <span class="font-mono bg-amber-100 px-1.5 py-0.5 rounded">🔒 ${escapeHtml(maskPhone(item.finder_claim_phone))} (Terkunci Hingga QRIS Lunas)</span></p>`;
+        } else if (item.status === 'CLAIMED' && item.finder_claim_phone) {
+          finderInfoLine = `<p class="text-xs text-emerald-700 font-semibold mt-1">📞 Penemu: <span class="font-mono bg-emerald-50 px-1.5 py-0.5 rounded">${escapeHtml(item.finder_claim_phone)} (Terbuka)</span></p>`;
+        }
+
+        // Tombol Aksi Sesuai Skema & Status
         let btn = '';
         if (item.refund_status === 'REFUNDED_80' || item.refund_status === 'REFUND_REQUESTED') {
           btn = `<button disabled class="w-full bg-amber-100 text-amber-800 font-semibold py-2 rounded-lg text-xs">Status: ${item.refund_status === 'REFUNDED_80' ? 'Sudah Refund 80%' : 'Pengajuan Refund 80% Diproses'}</button>`;
         } else if (item.status === 'CLAIMED') {
-          btn = `<button disabled class="w-full bg-slate-200 text-slate-500 font-semibold py-2 rounded-lg text-xs">✓ Barang Kembali & Klaim Penemu Tercatat</button>`;
-        } else {
+          btn = `<button disabled class="w-full bg-slate-200 text-slate-500 font-semibold py-2 rounded-lg text-xs">✓ Barang Kembali & Hadiah ${formatRupiah(split.finder)} Masuk Dompet Penemu</button>`;
+        } else if (item.status === 'MATCHED') {
+          btn = `<button onclick="openWaOwnerPayModal(${item.id})" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-xs transition">
+                  Pemilik: Tebus Kontak Penemu (${formatRupiah(effectiveReward)})
+                 </button>`;
+        } else if (isWebPrepaid) {
           btn = `<button onclick="openBountyFlowModal(${item.id})" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-lg text-xs transition">
-                  Saya Menemukan Barang Ini (Chat WA & Klaim)
+                  Saya Menemukan Barang Ini (Chat WA & Kode 4-Digit)
+                 </button>`;
+        } else {
+          btn = `<button onclick="openWaFinderClaimModal(${item.id})" class="w-full bg-purple-700 hover:bg-purple-800 text-white font-bold py-2.5 rounded-lg text-xs transition">
+                  Saya Menemukan Barang Ini (Kunci Hadiah ${formatRupiah(split.finder)})
                  </button>`;
         }
 
         return `
-          <div class="bg-white rounded-xl p-5 border border-rose-200 shadow-sm flex flex-col justify-between gap-4">
+          <div class="bg-white rounded-xl p-5 border ${item.status === 'MATCHED' ? 'border-amber-400' : 'border-rose-200'} shadow-sm flex flex-col justify-between gap-4">
             <div>
               ${renderCardGallery(item)}
               <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
@@ -788,11 +887,11 @@
               </div>
               <h3 class="font-bold text-base text-slate-900">${escapeHtml(item.item_name)}</h3>
               <p class="text-xs text-slate-600 mt-1">📍 Perkiraan Hilang: <b>${escapeHtml(item.location)}</b> (${escapeHtml(item.floor_zone)})</p>
-              ${hasBounty
-                ? `<p class="text-xs text-emerald-700 font-semibold mt-1">🎁 Hak Penemu: ${formatRupiah(split.finder)} (Dikunci ke Dompet via Kode 4-Digit Pemilik)</p>`
-                : `<p class="text-xs text-slate-500 mt-1">ℹ️ Laporan otomatis dari grup WA (bisa langsung dihubungi via WA)</p>`
-              }
-              <p class="text-xs text-slate-500 mt-1">📞 Pemilik: <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(maskPhone(item.contact_phone))}</span></p>
+              <p class="text-xs text-emerald-700 font-semibold mt-1">
+                🎁 Hak Penemu: ${formatRupiah(split.finder)} (${isWebPrepaid ? 'Escrow Sudah Lunas' : 'Dibayar Pemilik Saat Ketemu'})
+              </p>
+              <p class="text-xs text-slate-500 mt-1">📞 Pemilik: <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">🔒 ${escapeHtml(maskPhone(item.contact_phone))}</span></p>
+              ${finderInfoLine}
               ${expiredBanner}
             </div>
             ${btn}
@@ -801,12 +900,14 @@
       }).join('');
     }
 
-    // ==================== ALUR BARU CASE 1: CHAT WA KETEMUAN + KODE 4-DIGIT ====================
+    // ==================== ALUR 1: PRE-PAID BOUNTY WEB (KODE 4-DIGIT) ====================
     function openBountyFlowModal(itemId) {
       activeBountyItem = allItems.find(i => i.id === itemId);
       if (!activeBountyItem) return;
 
+      const effectiveReward = getEffectiveReward(activeBountyItem);
       document.getElementById('bountyItemTitle').innerText = activeBountyItem.item_name;
+      document.getElementById('bountyModalTag').innerText = `BOUNTY ESCROW (PRE-PAID) • ${formatRupiah(effectiveReward)}`;
       document.getElementById('bountyFinderPhoneInput').value = '';
       document.getElementById('bountyHandoverCodeInput').value = '';
 
@@ -832,11 +933,9 @@
         return;
       }
 
-      if (Number(activeBountyItem.reward_amount) > 0 && validCode && validCode !== 'OK') {
-        if (inputCode !== validCode) {
-          alert(`Kode Serah Terima salah! Minta kode 4-digit dari pemilik barang setelah serah terima. (Hint Demo: ${validCode})`);
-          return;
-        }
+      if (validCode && validCode !== 'OK' && inputCode !== validCode) {
+        alert(`Kode Serah Terima salah! Minta kode 4-digit dari pemilik barang setelah serah terima. (Hint Demo: ${validCode})`);
+        return;
       }
 
       const btn = document.getElementById('btnSubmitBountyClaim');
@@ -858,6 +957,103 @@
       } finally {
         btn.disabled = false;
         btn.innerText = '✓ Verifikasi Kode & Kunci Hadiah ke Dompet Saya';
+      }
+    }
+
+    // ==================== ALUR 2: POST-MATCH LAPORAN WA (PENEMU KUNCI -> PEMILIK BAYAR QRIS) ====================
+    function openWaFinderClaimModal(itemId) {
+      activeWaItem = allItems.find(i => i.id === itemId);
+      if (!activeWaItem) return;
+
+      const split = getShareSplit(getEffectiveReward(activeWaItem));
+      document.getElementById('waFinderItemTitle').innerText = activeWaItem.item_name;
+      document.getElementById('waFinderPhoneInput').value = '';
+      document.getElementById('waFinderRewardInfo').innerText = `Hak apresiasi kamu: ${formatRupiah(split.finder)} (otomatis masuk ke Dompet Penemu setelah pemilik bayar QRIS DANA).`;
+      document.getElementById('modalWaFinderClaim').classList.remove('hidden');
+    }
+
+    async function submitWaFinderClaim() {
+      if (!activeWaItem) return;
+      const finderPhone = normalizePhone(document.getElementById('waFinderPhoneInput').value);
+      if (finderPhone.length < 9) {
+        alert('Masukkan nomor WhatsApp kamu yang aktif!');
+        return;
+      }
+
+      const btn = document.getElementById('btnConfirmWaFinder');
+      btn.disabled = true;
+      btn.innerText = 'Mengunci Temuan...';
+
+      try {
+        await db.from('items').update({
+          status: 'MATCHED',
+          finder_claim_phone: finderPhone
+        }).eq('id', activeWaItem.id);
+
+        closeModal('modalWaFinderClaim');
+        await loadAllData();
+        alert('Temuan berhasil dikunci! Nomor WA kamu disensor sampai pemilik melunasi QRIS DANA Bisnis.');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '🔒 Kunci Temuan & Tagih Pembayaran ke Pemilik';
+      }
+    }
+
+    function openWaOwnerPayModal(itemId) {
+      activeWaItem = allItems.find(i => i.id === itemId);
+      if (!activeWaItem) return;
+
+      const split = getShareSplit(getEffectiveReward(activeWaItem));
+      document.getElementById('waOwnerItemTitle').innerText = activeWaItem.item_name;
+      document.getElementById('qrisNominalWaOwner').innerText = formatRupiah(split.total);
+      document.getElementById('qrisSplitWaOwner').innerText = `Rincian: ${formatRupiah(split.finder)} Saldo Penemu + ${formatRupiah(split.platform)} Kas Platform`;
+
+      document.getElementById('waOwnerPayStep1').classList.remove('hidden');
+      document.getElementById('waOwnerPayStep2').classList.add('hidden');
+      document.getElementById('modalWaOwnerPay').classList.remove('hidden');
+    }
+
+    async function confirmWaOwnerPayment() {
+      if (!activeWaItem) return;
+      const btn = document.getElementById('btnConfirmWaOwnerPay');
+      btn.disabled = true;
+      btn.innerText = 'Memproses...';
+
+      try {
+        const split = getShareSplit(getEffectiveReward(activeWaItem));
+        await db.from('transactions').insert([{
+          item_id: activeWaItem.id,
+          payer_role: 'PEMILIK_TEBUS_WA',
+          total_amount: split.total,
+          finder_share: split.finder,
+          platform_share: split.platform,
+          payment_status: 'PAID'
+        }]);
+
+        await db.from('items').update({
+          status: 'CLAIMED',
+          reward_amount: split.total,
+          payout_status: 'UNPAID'
+        }).eq('id', activeWaItem.id);
+
+        const finderPhone = activeWaItem.finder_claim_phone || '';
+        const cleanWa = normalizePhone(finderPhone).replace(/^0/, '62');
+        document.getElementById('unlockedWaFinderText').innerText = finderPhone;
+
+        const waBtn = document.getElementById('waFinderDirectLink');
+        if (cleanWa.length >= 10) {
+          waBtn.classList.remove('hidden');
+          waBtn.href = `https://wa.me/${cleanWa}?text=${encodeURIComponent('Halo kak, saya pemilik barang "' + activeWaItem.item_name + '" yang sudah melunasi tebus penemu di Web Lost & Found FEB UNNES. Kita ketemuan di mana ya?')}`;
+        } else {
+          waBtn.classList.add('hidden');
+        }
+
+        document.getElementById('waOwnerPayStep1').classList.add('hidden');
+        document.getElementById('waOwnerPayStep2').classList.remove('hidden');
+        await loadAllData();
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '✓ Saya Sudah Transfer QRIS DANA (Buka Kontak Penemu)';
       }
     }
 
@@ -885,11 +1081,11 @@
 
       allItems.forEach(item => {
         if (item.status !== 'CLAIMED') return;
-        const split = getShareSplit(item.reward_amount);
+        const split = getShareSplit(getEffectiveReward(item));
         if (split.finder <= 0) return;
 
         const rawPhone = item.type === 'DITEMUKAN' ? item.contact_phone : item.finder_claim_phone;
-        const phone = normalizePhone(rawPhone) || String(rawPhone || 'Tidak Diketahui');
+        const phone = normalizePhone(rawPhone) || String(rawPhone || '');
         if (!phone) return;
 
         if (!wallets.has(phone)) {
@@ -1047,7 +1243,7 @@
         return;
       }
 
-      const split = getShareSplit(activeClaimItem.reward_amount);
+      const split = getShareSplit(getEffectiveReward(activeClaimItem));
       document.getElementById('qrisNominalKlaim').innerText = formatRupiah(split.total);
       document.getElementById('qrisSplitKlaim').innerText = `Rincian: ${formatRupiah(split.finder)} Saldo Penemu + ${formatRupiah(split.platform)} Kas Platform`;
 
@@ -1061,7 +1257,7 @@
       btn.innerText = 'Memproses...';
 
       try {
-        const split = getShareSplit(activeClaimItem.reward_amount);
+        const split = getShareSplit(getEffectiveReward(activeClaimItem));
 
         await db.from('transactions').insert([{
           item_id: activeClaimItem.id,
@@ -1219,13 +1415,24 @@
     function renderNotifications() {
       const notifs = [];
 
-      // 1. Notif Bounty > 14 hari
-      allItems.filter(i => i.type === 'DICARI' && Number(i.reward_amount) > 0 && i.status === 'OPEN' && getAgeDays(i.created_at) >= 14 && i.refund_status !== 'REFUNDED_80')
+      // 1. Notif Laporan WA Ditemukan -> Menunggu Pembayaran QRIS Pemilik
+      allItems.filter(i => i.type === 'DICARI' && i.status === 'MATCHED').forEach(item => {
+        notifs.push({
+          cardClass: 'border-purple-200 bg-purple-50/60',
+          title: `🔔 Barang Ditemukan: ${item.item_name}`,
+          desc: `Penemu sudah mengunci temuan ini. Pemilik (${item.contact_phone}) silakan tebus kontak penemu (${formatRupiah(getEffectiveReward(item))}) via QRIS DANA.`,
+          actionHtml: `<button onclick="closeModal('modalNotif');switchTab('dicari')" class="mt-2 bg-purple-700 text-white px-2.5 py-1 rounded font-bold">Lihat & Bayar QRIS</button>`
+        });
+      });
+
+      // 2. Notif Bounty > 14 hari
+      allItems.filter(i => i.type === 'DICARI' && i.source !== 'WA_BOT' && i.status === 'OPEN' && getAgeDays(i.created_at) >= 14 && i.refund_status !== 'REFUNDED_80')
         .forEach(item => {
+          const eff = getEffectiveReward(item);
           notifs.push({
             cardClass: 'border-rose-200 bg-rose-50/60',
             title: `⏰ Bounty >14 Hari: ${item.item_name}`,
-            desc: `Sudah melewati 2 minggu sejak deposit. Pemilik (${item.contact_phone}) dapat memperpanjang gratis atau mengajukan refund 80% (${formatRupiah(item.reward_amount * 0.8)}).`,
+            desc: `Sudah melewati 2 minggu sejak deposit. Pemilik (${item.contact_phone}) dapat memperpanjang gratis atau mengajukan refund 80% (${formatRupiah(eff * 0.8)}).`,
             actionHtml: `<div class="flex gap-2 mt-2">
               <button onclick="extendBounty(${item.id});closeModal('modalNotif')" class="bg-blue-800 text-white px-2.5 py-1 rounded font-bold">Perpanjang 14 Hari</button>
               <button onclick="requestRefund80(${item.id});closeModal('modalNotif')" class="bg-rose-600 text-white px-2.5 py-1 rounded font-bold">Ajukan Refund 80%</button>
@@ -1233,7 +1440,7 @@
           });
         });
 
-      // 2. Notif Saldo Penemu >= Rp10.000
+      // 3. Notif Saldo Penemu >= Rp10.000
       buildFinderWallets().filter(w => w.unpaidBalance >= 10000).forEach(w => {
         notifs.push({
           cardClass: 'border-emerald-200 bg-emerald-50/60',
@@ -1243,7 +1450,7 @@
         });
       });
 
-      // 3. Notif Smart Matching (Kecocokan Barang Dicari vs Ditemukan)
+      // 4. Notif Smart Matching (Kecocokan Barang Dicari vs Ditemukan)
       const openDicari = allItems.filter(i => i.type === 'DICARI' && i.status === 'OPEN');
       const openDitemukan = allItems.filter(i => i.type === 'DITEMUKAN' && i.status === 'OPEN');
       openDicari.forEach(d => {
@@ -1259,7 +1466,7 @@
         }
       });
 
-      // 4. Notif Eskalasi Satpam > 24 jam
+      // 5. Notif Eskalasi Satpam > 24 jam
       allItems.filter(i => i.type === 'DITEMUKAN' && i.status === 'OPEN' && i.custody_status === 'Dipegang Penemu' && ((new Date() - new Date(i.created_at)) / 36e5) > 24)
         .forEach(item => {
           notifs.push({
@@ -1293,7 +1500,7 @@
       renderDicari();
       renderNotifications();
       alert(demoForce14Days
-        ? 'Mode Simulasi Aktif: Seluruh Bounty dianggap sudah lewat 14 hari! Cek notifikasi lonceng atau Tab 2.'
+        ? 'Mode Simulasi Aktif: Seluruh Bounty Pre-Paid dianggap sudah lewat 14 hari! Cek notifikasi lonceng atau Tab 2.'
         : 'Mode Simulasi Dimatikan.');
     }
 
@@ -1349,7 +1556,7 @@
             <div class="p-3 bg-rose-50 border border-rose-200 rounded-lg flex justify-between items-center gap-2">
               <div>
                 <p class="font-bold text-slate-900">${escapeHtml(item.item_name)}</p>
-                <p class="text-rose-800">Pemilik: ${escapeHtml(item.contact_phone)} • Refund 80%: <b>${formatRupiah(item.reward_amount * 0.8)}</b></p>
+                <p class="text-rose-800">Pemilik: ${escapeHtml(item.contact_phone)} • Refund 80%: <b>${formatRupiah(getEffectiveReward(item) * 0.8)}</b></p>
               </div>
               <button onclick="adminApproveRefund(${item.id})" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-2.5 py-1.5 rounded text-[11px]">
                 ✓ Tandai Refund Selesai
