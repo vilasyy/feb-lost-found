@@ -20,7 +20,6 @@
         <p class="text-xs text-blue-200 mt-0.5">Terintegrasi Bot WhatsApp AI Agent (Dual-Intent), QRIS DANA Escrow & DSS Kampus</p>
       </div>
       <div class="flex items-center gap-2">
-        <!-- TOMBOL PUSAT NOTIFIKASI -->
         <button onclick="openNotifModal()" class="relative bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
           🔔 Notifikasi
           <span id="notifBadgeCount" class="bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
@@ -98,7 +97,7 @@
     <section id="view-dicari" class="hidden space-y-4">
       <div>
         <h2 class="text-lg font-bold text-slate-900">Daftar Barang Dicari Pemilik (Bounty Escrow & Info Hilang Grup WA)</h2>
-        <p class="text-xs text-slate-500">Alur Bounty: Penemu chat WA pemilik untuk ketemuan & cek kecocokan barang $\rightarrow$ Setelah serah terima, penemu ajukan klaim hadiah ke saldo dompet.</p>
+        <p class="text-xs text-slate-500">Alur Bounty: Penemu chat WA pemilik untuk ketemuan & cek kecocokan barang $\rightarrow$ Minta Kode 4-Digit dari pemilik $\rightarrow$ Kunci hadiah ke Dompet Penemu.</p>
       </div>
 
       <div id="listDicari" class="grid md:grid-cols-2 gap-5"></div>
@@ -110,7 +109,7 @@
       <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
         <span class="bg-rose-100 text-rose-700 text-xs font-bold px-2.5 py-1 rounded">CASE 1 • PEMILIK KEHILANGAN</span>
         <h3 class="text-lg font-bold text-slate-900 mt-2 mb-1">Lapor Kehilangan & Pasang Bounty</h3>
-        <p class="text-xs text-slate-500 mb-4">Deposit ditampung di QRIS DANA Bisnis selama 14 hari. Jika belum ketemu, bisa diperpanjang gratis atau refund 80%.</p>
+        <p class="text-xs text-slate-500 mb-4">Deposit ditampung di QRIS DANA Bisnis selama 14 hari. Kamu akan mendapat <b>Kode Rahasia 4-Digit</b> untuk diberikan ke penemu saat barang diserahkan.</p>
 
         <form onsubmit="handleSubmitHilang(event)" class="space-y-3 text-sm">
           <div>
@@ -211,10 +210,13 @@
               <input type="text" id="temuanAnswer" required placeholder="Contoh: 142" class="w-full border border-slate-300 rounded-lg p-2.5" />
             </div>
             <div>
-              <label class="block font-semibold text-xs mb-1">No. WA / DANA Penemu</label>
+              <label class="block font-semibold text-xs mb-1">No. WA Penemu (ID Dompet)</label>
               <input type="text" id="temuanPhone" required placeholder="08xxxxxxxxxx" class="w-full border border-slate-300 rounded-lg p-2.5" />
             </div>
           </div>
+          <p class="text-[11px] text-sky-800 bg-sky-50 border border-sky-200 rounded-lg px-3 py-2">
+            💡 <b>Info Pencairan:</b> Nomor WA menjadi ID Dompet tanpa perlu bikin akun. Setelah saldo terkumpul min. <b>Rp10.000</b>, hadiah dapat dicairkan ke <b>DANA</b> (gratis admin) atau e-wallet/rekening bank pilihan.
+          </p>
           <button type="submit" id="btnSubmitTemuan" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg transition">
             Publikasikan Barang Temuan
           </button>
@@ -227,7 +229,7 @@
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <h2 class="text-lg font-bold text-slate-900">💰 Dompet Apresiasi Penemu & Pencairan Dana (Minimal Rp10.000)</h2>
         <p class="text-xs text-slate-600 mt-1">
-          Dana tebusan dan bounty ditampung aman di <b>QRIS DANA Bisnis Admin</b>. Jika akumulasi saldo penemu sudah mencapai minimal <b>Rp10.000</b>, penemu dapat mengajukan transfer pencairan ke DANA/Rekening.
+          Dana tebusan dan bounty ditampung aman di <b>QRIS DANA Bisnis Admin</b>. Masukkan nomor WhatsApp kamu untuk mengecek akumulasi saldo dan memilih tujuan transfer pencairan (DANA / GoPay / ShopeePay / Bank).
         </p>
 
         <div class="mt-4 flex flex-col sm:flex-row gap-2">
@@ -285,7 +287,7 @@
       <!-- ANTREAN ADMIN: PENCAIRAN PENEMU & REFUND BOUNTY 14 HARI -->
       <div class="grid md:grid-cols-2 gap-6">
         <div class="bg-white p-5 rounded-xl border border-emerald-300 shadow-sm">
-          <h3 class="font-bold text-emerald-900 text-sm mb-1">💸 Antrean Pencairan Saldo Penemu (Transfer DANA Manual)</h3>
+          <h3 class="font-bold text-emerald-900 text-sm mb-1">💸 Antrean Pencairan Saldo Penemu (Transfer Manual)</h3>
           <p class="text-xs text-slate-500 mb-3">Daftar pengajuan pencairan dari penemu yang saldonya sudah mencapai minimal Rp10.000.</p>
           <div id="adminPayoutQueue" class="space-y-2 text-xs"></div>
         </div>
@@ -442,11 +444,12 @@
       </div>
 
       <div class="border-t pt-3 space-y-2.5 text-xs">
-        <p class="font-bold text-slate-900">Langkah 2: Ajukan Klaim Hadiah Setelah Serah Terima</p>
-        <p class="text-slate-500">Isi nomor WA/DANA kamu setelah barang diserahkan ke pemilik agar hadiah masuk ke Dompet Penemu (bisa ditarik setelah saldo mencapai minimal Rp10.000).</p>
-        <input type="text" id="bountyFinderPhoneInput" placeholder="Nomor WA / DANA Penemu (08xxxxxxxxxx)" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+        <p class="font-bold text-slate-900">Langkah 2: Masukkan Nomor WA & Kode Rahasia Pemilik</p>
+        <p class="text-slate-500">Masukkan nomor WA aktif (sebagai ID Dompet) & <b>Kode Serah Terima 4-Digit</b> dari pemilik. Pencairan minimal Rp10.000 dapat dikirim ke <b>DANA</b> (gratis admin) atau rekening/e-wallet lain saat penarikan.</p>
+        <input type="text" id="bountyFinderPhoneInput" placeholder="Nomor WA Penemu (08xxxxxxxxxx)" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+        <input type="text" id="bountyHandoverCodeInput" maxlength="4" placeholder="Kode 4-Digit dari Pemilik (contoh: 4829)" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm font-mono tracking-widest" />
         <button id="btnSubmitBountyClaim" onclick="submitBountyFinderClaim()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-xs">
-          ✓ Konfirmasi Sudah Ketemuan & Ajukan Klaim Hadiah
+          ✓ Verifikasi Kode & Kunci Hadiah ke Dompet Saya
         </button>
       </div>
     </div>
@@ -786,7 +789,7 @@
               <h3 class="font-bold text-base text-slate-900">${escapeHtml(item.item_name)}</h3>
               <p class="text-xs text-slate-600 mt-1">📍 Perkiraan Hilang: <b>${escapeHtml(item.location)}</b> (${escapeHtml(item.floor_zone)})</p>
               ${hasBounty
-                ? `<p class="text-xs text-emerald-700 font-semibold mt-1">🎁 Hak Penemu: ${formatRupiah(split.finder)} (Masuk Dompet setelah serah terima)</p>`
+                ? `<p class="text-xs text-emerald-700 font-semibold mt-1">🎁 Hak Penemu: ${formatRupiah(split.finder)} (Dikunci ke Dompet via Kode 4-Digit Pemilik)</p>`
                 : `<p class="text-xs text-slate-500 mt-1">ℹ️ Laporan otomatis dari grup WA (bisa langsung dihubungi via WA)</p>`
               }
               <p class="text-xs text-slate-500 mt-1">📞 Pemilik: <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(maskPhone(item.contact_phone))}</span></p>
@@ -798,13 +801,14 @@
       }).join('');
     }
 
-    // ==================== ALUR BARU CASE 1: CHAT WA KETEMUAN + AJUKAN KLAIM ====================
+    // ==================== ALUR BARU CASE 1: CHAT WA KETEMUAN + KODE 4-DIGIT ====================
     function openBountyFlowModal(itemId) {
       activeBountyItem = allItems.find(i => i.id === itemId);
       if (!activeBountyItem) return;
 
       document.getElementById('bountyItemTitle').innerText = activeBountyItem.item_name;
       document.getElementById('bountyFinderPhoneInput').value = '';
+      document.getElementById('bountyHandoverCodeInput').value = '';
 
       const cleanOwnerWa = normalizePhone(activeBountyItem.contact_phone).replace(/^0/, '62');
       const waLink = document.getElementById('bountyOwnerWaLink');
@@ -820,14 +824,24 @@
     async function submitBountyFinderClaim() {
       if (!activeBountyItem) return;
       const finderPhone = normalizePhone(document.getElementById('bountyFinderPhoneInput').value);
+      const inputCode = document.getElementById('bountyHandoverCodeInput').value.trim();
+      const validCode = String(activeBountyItem.verification_answer || '').trim();
+
       if (finderPhone.length < 9) {
-        alert('Masukkan nomor WA / DANA penemu yang valid!');
+        alert('Masukkan nomor WA penemu yang valid!');
         return;
+      }
+
+      if (Number(activeBountyItem.reward_amount) > 0 && validCode && validCode !== 'OK') {
+        if (inputCode !== validCode) {
+          alert(`Kode Serah Terima salah! Minta kode 4-digit dari pemilik barang setelah serah terima. (Hint Demo: ${validCode})`);
+          return;
+        }
       }
 
       const btn = document.getElementById('btnSubmitBountyClaim');
       btn.disabled = true;
-      btn.innerText = 'Menyimpan Klaim...';
+      btn.innerText = 'Mengunci Saldo...';
 
       try {
         await db.from('items').update({
@@ -837,12 +851,13 @@
         }).eq('id', activeBountyItem.id);
 
         closeModal('modalBountyFlow');
+        document.getElementById('cekSaldoPhone').value = finderPhone;
         await loadAllData();
-        alert('Berhasil! Barang ditandai sudah kembali & hak hadiah masuk ke Dompet Penemu.');
         switchTab('dompet');
+        alert(`Berhasil! Hadiah terkunci aman ke Dompet WA ${finderPhone}.`);
       } finally {
         btn.disabled = false;
-        btn.innerText = '✓ Konfirmasi Sudah Ketemuan & Ajukan Klaim Hadiah';
+        btn.innerText = '✓ Verifikasi Kode & Kunci Hadiah ke Dompet Saya';
       }
     }
 
@@ -873,13 +888,19 @@
         const split = getShareSplit(item.reward_amount);
         if (split.finder <= 0) return;
 
-        // Penemu di Case 2/3 ada di contact_phone; di Case 1 ada di finder_claim_phone
         const rawPhone = item.type === 'DITEMUKAN' ? item.contact_phone : item.finder_claim_phone;
         const phone = normalizePhone(rawPhone) || String(rawPhone || 'Tidak Diketahui');
         if (!phone) return;
 
         if (!wallets.has(phone)) {
-          wallets.set(phone, { phone, unpaidBalance: 0, requestedBalance: 0, paidOutBalance: 0, items: [] });
+          wallets.set(phone, {
+            phone,
+            unpaidBalance: 0,
+            requestedBalance: 0,
+            paidOutBalance: 0,
+            payoutDestination: '',
+            items: []
+          });
         }
         const w = wallets.get(phone);
         w.items.push({ id: item.id, name: item.item_name, share: split.finder, payout_status: item.payout_status || 'UNPAID' });
@@ -888,6 +909,7 @@
           w.paidOutBalance += split.finder;
         } else if (item.payout_status === 'REQUESTED') {
           w.requestedBalance += split.finder;
+          if (item.payout_destination) w.payoutDestination = item.payout_destination;
         } else {
           w.unpaidBalance += split.finder;
         }
@@ -896,16 +918,39 @@
       return Array.from(wallets.values());
     }
 
+    function onWithdrawMethodChange(defaultPhone) {
+      const method = document.getElementById('withdrawMethod').value;
+      const accInput = document.getElementById('withdrawAccount');
+      if (method === 'DANA (Nomor WA Ini)') {
+        accInput.value = defaultPhone;
+        accInput.readOnly = true;
+        accInput.classList.add('bg-slate-100');
+      } else {
+        accInput.value = '';
+        accInput.readOnly = false;
+        accInput.classList.remove('bg-slate-100');
+        accInput.placeholder = method.includes('Bank')
+          ? 'Contoh: SeaBank 9012345678 a.n. Budi Santoso'
+          : 'Nomor HP E-Wallet + Nama Akun';
+      }
+    }
+
     function renderDompetPenemu() {
       const filterPhone = normalizePhone(document.getElementById('cekSaldoPhone').value);
-      let wallets = buildFinderWallets();
-      if (filterPhone) {
-        wallets = wallets.filter(w => w.phone.includes(filterPhone));
+      const container = document.getElementById('dompetListContainer');
+
+      if (!filterPhone || filterPhone.length < 9) {
+        container.innerHTML = `
+          <div class="col-span-2 bg-white p-8 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500 space-y-1">
+            <p class="font-bold text-slate-700 text-sm">🔒 Privasi Dompet Terkunci</p>
+            <p>Masukkan nomor WA kamu di kolom pencarian di atas untuk mengecek akumulasi saldo tertahan (Rp7.000 / Rp15.000) dan memilih tujuan transfer pencairan.</p>
+          </div>`;
+        return;
       }
 
-      const container = document.getElementById('dompetListContainer');
+      const wallets = buildFinderWallets().filter(w => w.phone === filterPhone);
       if (wallets.length === 0) {
-        container.innerHTML = `<div class="col-span-2 bg-white p-8 rounded-xl border text-center text-xs text-slate-500">Belum ada saldo penemu yang tercatat (atau nomor WA belum memiliki riwayat klaim).</div>`;
+        container.innerHTML = `<div class="col-span-2 bg-white p-8 rounded-xl border text-center text-xs text-slate-500">Belum ada catatan hadiah untuk nomor <b>${escapeHtml(filterPhone)}</b>.</div>`;
         return;
       }
 
@@ -913,35 +958,46 @@
         const canWithdraw = w.unpaidBalance >= 10000;
         const unpaidIds = w.items.filter(i => i.payout_status === 'UNPAID').map(i => i.id);
 
-        const withdrawBtn = canWithdraw
-          ? `<button onclick="requestFinderWithdraw('${w.phone}', ${JSON.stringify(unpaidIds)})" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-xs">
-              💸 Ajukan Pencairan ${formatRupiah(w.unpaidBalance)} ke DANA/Bank
-             </button>`
-          : `<button disabled class="w-full bg-slate-200 text-slate-500 font-semibold py-2 rounded-lg text-xs cursor-not-allowed">
-              Saldo Belum Mencapai Batas Minimal Rp10.000 (Kurang ${formatRupiah(Math.max(0, 10000 - w.unpaidBalance))})
+        const withdrawSection = canWithdraw
+          ? `<div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-2.5 text-xs">
+              <p class="font-bold text-emerald-950">Pilih Tujuan Transfer Pencairan:</p>
+              <select id="withdrawMethod" onchange="onWithdrawMethodChange('${escapeHtml(w.phone)}')" class="w-full border border-slate-300 rounded-lg p-2 bg-white">
+                <option value="DANA (Nomor WA Ini)">DANA — Nomor WA Ini (Gratis Biaya Admin)</option>
+                <option value="DANA (Nomor Berbeda)">DANA — Nomor Berbeda (Gratis Biaya Admin)</option>
+                <option value="GoPay / ShopeePay">E-Wallet Lain (GoPay / ShopeePay / OVO)</option>
+                <option value="Transfer Bank">Transfer Bank (BRI / BCA / BNI / SeaBank)</option>
+              </select>
+              <input type="text" id="withdrawAccount" value="${escapeHtml(w.phone)}" readonly class="w-full border border-slate-300 rounded-lg p-2 bg-slate-100 font-mono text-xs" />
+              <p class="text-[11px] text-slate-500">*Pencairan via DANA bebas potongan. Pencairan ke bank/e-wallet lain mengikuti ketentuan biaya admin transfer jika ada.</p>
+              <button onclick="requestFinderWithdraw('${escapeHtml(w.phone)}', ${JSON.stringify(unpaidIds)})" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-xs">
+                💸 Ajukan Pencairan ${formatRupiah(w.unpaidBalance)} Sekarang
+              </button>
+             </div>`
+          : `<button disabled class="w-full bg-amber-50 border border-amber-200 text-amber-900 font-semibold py-2.5 rounded-lg text-xs cursor-not-allowed">
+              🔒 Saldo Terkunci Aman • Kurang ${formatRupiah(Math.max(0, 10000 - w.unpaidBalance))} lagi untuk mencapai minimal Rp10.000
              </button>`;
 
         return `
-          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+          <div class="col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
             <div class="flex justify-between items-center border-b pb-2">
               <div>
-                <p class="text-[11px] text-slate-500">Akun Penemu (WA / DANA)</p>
-                <p class="font-mono font-bold text-sm text-slate-900">${escapeHtml(w.phone)}</p>
+                <p class="text-[11px] text-slate-500">ID Dompet Penemu (Nomor WA)</p>
+                <p class="font-mono font-bold text-base text-slate-900">${escapeHtml(w.phone)}</p>
               </div>
               <div class="text-right">
-                <p class="text-[11px] text-slate-500">Saldo Siap Tarik</p>
-                <p class="text-lg font-extrabold text-emerald-600">${formatRupiah(w.unpaidBalance)}</p>
+                <p class="text-[11px] text-slate-500">Saldo Terkumpul</p>
+                <p class="text-xl font-extrabold text-emerald-600">${formatRupiah(w.unpaidBalance)}</p>
               </div>
             </div>
             <div class="text-xs space-y-1 text-slate-600">
-              <p>• Sedang Diajukan Cair: <b>${formatRupiah(w.requestedBalance)}</b></p>
-              <p>• Sudah Ditransfer Admin: <b>${formatRupiah(w.paidOutBalance)}</b></p>
-              <div class="pt-1">
-                <p class="font-semibold text-slate-700 mb-1">Rincian Barang Dikembalikan:</p>
-                ${w.items.map(it => `<p class="text-[11px]">- ${escapeHtml(it.name)} (+${formatRupiah(it.share)}) [${it.payout_status}]</p>`).join('')}
+              <p>• Sedang Diproses Admin: <b>${formatRupiah(w.requestedBalance)}</b> ${w.payoutDestination ? `<span class="text-emerald-700">(${escapeHtml(w.payoutDestination)})</span>` : ''}</p>
+              <p>• Sudah Ditransfer: <b>${formatRupiah(w.paidOutBalance)}</b></p>
+              <div class="pt-2">
+                <p class="font-semibold text-slate-700 mb-1">Riwayat Barang yang Berhasil Dikembalikan:</p>
+                ${w.items.map(it => `<p class="text-[11px]">- ${escapeHtml(it.name)} (+${formatRupiah(it.share)}) • Status: <b>${it.payout_status}</b></p>`).join('')}
               </div>
             </div>
-            ${withdrawBtn}
+            ${withdrawSection}
           </div>
         `;
       }).join('');
@@ -949,9 +1005,21 @@
 
     async function requestFinderWithdraw(phone, itemIds) {
       if (!itemIds || itemIds.length === 0) return;
-      await db.from('items').update({ payout_status: 'REQUESTED' }).in('id', itemIds);
+      const method = document.getElementById('withdrawMethod').value;
+      const account = document.getElementById('withdrawAccount').value.trim();
+
+      if (!account) {
+        alert('Isi nomor tujuan / rekening terlebih dahulu!');
+        return;
+      }
+
+      const destination = `${method}: ${account}`;
+      await db.from('items')
+        .update({ payout_status: 'REQUESTED', payout_destination: destination })
+        .in('id', itemIds);
+
       await loadAllData();
-      alert(`Pengajuan pencairan untuk nomor ${phone} berhasil dikirim ke Admin DANA Bisnis!`);
+      alert(`Pengajuan pencairan ke "${destination}" berhasil dikirim ke Admin!`);
     }
 
     // ==================== ALUR MODAL KLAIM & QRIS DANA (CASE 2 & 3) ====================
@@ -1036,6 +1104,7 @@
       const split = getShareSplit(reward);
       const photoFiles = document.getElementById('hilangPhoto').files;
       const imageUrl = await compressMultipleFiles(photoFiles);
+      const handoverCode = String(Math.floor(1000 + Math.random() * 9000));
 
       pendingDepositPayload = {
         type: 'DICARI',
@@ -1046,8 +1115,8 @@
         floor_zone: document.getElementById('hilangZone').value,
         custody_status: 'Dicari Pemilik',
         reward_amount: reward,
-        verification_question: 'Koordinasi langsung via WA',
-        verification_answer: 'OK',
+        verification_question: 'Kode Serah Terima 4-Digit Pemilik',
+        verification_answer: handoverCode,
         contact_phone: normalizePhone(document.getElementById('hilangPhone').value),
         image_url: imageUrl,
         status: 'OPEN',
@@ -1086,6 +1155,7 @@
         eReset('hilang');
         await loadAllData();
         switchTab('dicari');
+        alert(`Deposit QRIS DANA berhasil!\n\nKODE SERAH TERIMA PEMILIK: ${payload.verification_answer}\n\nSimpan kode 4-digit ini dan berikan ke penemu HANYA setelah barang kamu terima.`);
       } finally {
         btn.disabled = false;
         btn.innerText = '✓ Sudah Transfer QRIS DANA & Tayangkan';
@@ -1153,8 +1223,7 @@
       allItems.filter(i => i.type === 'DICARI' && Number(i.reward_amount) > 0 && i.status === 'OPEN' && getAgeDays(i.created_at) >= 14 && i.refund_status !== 'REFUNDED_80')
         .forEach(item => {
           notifs.push({
-            type: 'BOUNTY_14D',
-            color: 'rose',
+            cardClass: 'border-rose-200 bg-rose-50/60',
             title: `⏰ Bounty >14 Hari: ${item.item_name}`,
             desc: `Sudah melewati 2 minggu sejak deposit. Pemilik (${item.contact_phone}) dapat memperpanjang gratis atau mengajukan refund 80% (${formatRupiah(item.reward_amount * 0.8)}).`,
             actionHtml: `<div class="flex gap-2 mt-2">
@@ -1167,8 +1236,7 @@
       // 2. Notif Saldo Penemu >= Rp10.000
       buildFinderWallets().filter(w => w.unpaidBalance >= 10000).forEach(w => {
         notifs.push({
-          type: 'WALLET_READY',
-          color: 'emerald',
+          cardClass: 'border-emerald-200 bg-emerald-50/60',
           title: `💰 Saldo Penemu Mencapai Batas Cair (${formatRupiah(w.unpaidBalance)})`,
           desc: `Akun penemu ${w.phone} sudah memenuhi minimal penarikan Rp10.000 dan siap dicairkan.`,
           actionHtml: `<button onclick="closeModal('modalNotif');switchTab('dompet')" class="mt-2 bg-emerald-600 text-white px-2.5 py-1 rounded font-bold">Buka Dompet Penemu</button>`
@@ -1183,8 +1251,7 @@
         const match = openDitemukan.find(f => keywords.some(k => f.item_name.toLowerCase().includes(k)));
         if (match) {
           notifs.push({
-            type: 'SMART_MATCH',
-            color: 'sky',
+            cardClass: 'border-sky-200 bg-sky-50/60',
             title: `🔍 Kecocokan Barang Terdeteksi AI!`,
             desc: `Laporan kehilangan "${d.item_name}" cocok dengan barang temuan "${match.item_name}" di ${match.location}.`,
             actionHtml: `<button onclick="closeModal('modalNotif');switchTab('ditemukan')" class="mt-2 bg-sky-700 text-white px-2.5 py-1 rounded font-bold">Lihat Barang Temuan</button>`
@@ -1196,8 +1263,7 @@
       allItems.filter(i => i.type === 'DITEMUKAN' && i.status === 'OPEN' && i.custody_status === 'Dipegang Penemu' && ((new Date() - new Date(i.created_at)) / 36e5) > 24)
         .forEach(item => {
           notifs.push({
-            type: 'DSS_24H',
-            color: 'amber',
+            cardClass: 'border-amber-200 bg-amber-50/60',
             title: `⚠️ Barang Tertahan >24 Jam: ${item.item_name}`,
             desc: `Masih dipegang penemu (${item.contact_phone}). Rekomendasi DSS: segera titipkan ke Pos Satpam FEB.`,
             actionHtml: ''
@@ -1209,7 +1275,7 @@
       box.innerHTML = notifs.length === 0
         ? `<p class="text-center text-slate-500 py-6">Tidak ada peringatan baru saat ini.</p>`
         : notifs.map(n => `
-            <div class="p-3 rounded-xl border border-${n.color}-200 bg-${n.color}-50/60">
+            <div class="p-3 rounded-xl border ${n.cardClass}">
               <p class="font-bold text-slate-900">${escapeHtml(n.title)}</p>
               <p class="text-slate-600 mt-1">${escapeHtml(n.desc)}</p>
               ${n.actionHtml}
@@ -1259,14 +1325,16 @@
         ? `<p class="text-slate-500">Belum ada pengajuan pencairan baru dari penemu.</p>`
         : requestedWallets.map(w => {
             const reqIds = w.items.filter(i => i.payout_status === 'REQUESTED').map(i => i.id);
+            const dest = w.payoutDestination || `DANA (Nomor WA Ini): ${w.phone}`;
             return `
               <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex justify-between items-center gap-2">
                 <div>
-                  <p class="font-bold text-slate-900">Penemu: ${escapeHtml(w.phone)}</p>
-                  <p class="text-emerald-800 font-semibold">Nominal Transfer: ${formatRupiah(w.requestedBalance)}</p>
+                  <p class="font-bold text-slate-900">WA Penemu: ${escapeHtml(w.phone)}</p>
+                  <p class="text-emerald-900 font-semibold">Nominal: ${formatRupiah(w.requestedBalance)}</p>
+                  <p class="text-[11px] text-slate-700 mt-0.5">🎯 Tujuan: <b>${escapeHtml(dest)}</b></p>
                 </div>
-                <button onclick="adminApprovePayout(${JSON.stringify(reqIds)})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1.5 rounded text-[11px]">
-                  ✓ Tandai Sudah TF DANA
+                <button onclick="adminApprovePayout(${JSON.stringify(reqIds)})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1.5 rounded text-[11px] shrink-0">
+                  ✓ Tandai Sudah TF
                 </button>
               </div>
             `;
@@ -1334,7 +1402,7 @@
     async function adminApprovePayout(ids) {
       await db.from('items').update({ payout_status: 'PAID_OUT' }).in('id', ids);
       await loadAllData();
-      alert('Pencairan saldo penemu ditandai sudah ditransfer via DANA!');
+      alert('Pencairan saldo penemu ditandai sudah ditransfer!');
     }
 
     async function adminApproveRefund(id) {
@@ -1349,7 +1417,13 @@
     }
 
     async function resetDemoStatus() {
-      await db.from('items').update({ status: 'OPEN', payout_status: 'UNPAID', refund_status: 'ACTIVE', finder_claim_phone: null }).neq('id', 0);
+      await db.from('items').update({
+        status: 'OPEN',
+        payout_status: 'UNPAID',
+        payout_destination: null,
+        refund_status: 'ACTIVE',
+        finder_claim_phone: null
+      }).neq('id', 0);
       unlockedIds.clear();
       demoForce14Days = false;
       await loadAllData();
