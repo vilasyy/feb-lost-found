@@ -48,7 +48,7 @@
         💰 Dompet Penemu (Min. Rp10rb)
       </button>
       <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-3 font-semibold border-b-2 border-transparent text-blue-200 hover:text-white whitespace-nowrap">
-        Dashboard SIM & DSS
+        <span id="adminLockIcon">🔒</span> Dashboard SIM & DSS
       </button>
     </nav>
   </header>
@@ -246,7 +246,7 @@
       <div id="dompetListContainer" class="grid md:grid-cols-2 gap-4"></div>
     </section>
 
-    <!-- ==================== TAB 5: DASHBOARD SIM & DSS ==================== -->
+    <!-- ==================== TAB 5: DASHBOARD SIM & DSS (TERPROTEKSI PIN) ==================== -->
     <section id="view-dashboard" class="hidden space-y-6">
       <div class="flex flex-wrap justify-between items-center gap-3">
         <div>
@@ -259,6 +259,9 @@
           </button>
           <button onclick="resetDemoStatus()" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-3 py-2 rounded-lg">
             ↺ Reset Semua ke OPEN
+          </button>
+          <button onclick="lockAdminSession()" class="text-xs bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-bold px-3 py-2 rounded-lg">
+            🔒 Kunci Sesi Admin
           </button>
         </div>
       </div>
@@ -273,7 +276,7 @@
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs text-slate-500">Dana Masuk QRIS DANA</p>
           <p id="kpiTotalGross" class="text-2xl font-extrabold text-slate-900 mt-1">Rp0</p>
-          <p id="kpiPlatformShareDetail" class="text-[11px] text-slate-500 mt-1">Total transaksi escrow & tebus</p>
+          <p class="text-[11px] text-slate-500 mt-1">Total transaksi escrow & tebus</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs text-slate-500">Hak Apresiasi Penemu</p>
@@ -321,6 +324,29 @@
     </section>
 
   </main>
+
+  <!-- ==================== MODAL PIN ADMIN & SATPAM ==================== -->
+  <div id="modalAdminPin" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
+      <div class="flex justify-between items-center text-left border-b pb-2">
+        <div>
+          <span class="text-[11px] font-bold text-blue-700 uppercase">Role-Based Access Control</span>
+          <h3 class="font-bold text-base text-slate-900">Otorisasi Admin & Satpam FEB</h3>
+        </div>
+        <button onclick="closeModal('modalAdminPin')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 text-left">
+        Halaman ini dikunci khusus <b>Admin Pengelola QRIS DANA</b> dan <b>Petugas Pos Satpam Gedung L1 FEB</b>. Mahasiswa biasa tidak dapat mengakses kontrol keuangan & pencairan.
+      </p>
+      <div class="space-y-2">
+        <input type="password" id="inputAdminPin" maxlength="6" onkeyup="if(event.key==='Enter') verifyAdminPin()" placeholder="Masukkan PIN Pengelola" class="w-full border border-slate-300 rounded-lg p-2.5 text-center text-lg font-mono tracking-widest" />
+        <p id="adminPinError" class="hidden text-xs text-rose-600 font-semibold">PIN salah! Akses ke Dashboard SIM & DSS ditolak.</p>
+      </div>
+      <button onclick="verifyAdminPin()" class="w-full bg-blue-900 hover:bg-blue-950 text-white font-bold py-2.5 rounded-lg text-xs">
+        🔓 Verifikasi PIN & Buka Dashboard
+      </button>
+    </div>
+  </div>
 
   <!-- ==================== MODAL PUSAT NOTIFIKASI ==================== -->
   <div id="modalNotif" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
@@ -523,10 +549,13 @@
   </div>
 
   <script>
-    // ==================== KONFIGURASI SUPABASE ====================
+    // ==================== KONFIGURASI SUPABASE & PIN ADMIN ====================
     const SUPABASE_URL = 'https://gbffzgqmdcnmzlcrnbee.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_xZSBxlXbMmnMDC0ob6MMnw_kkDEua5Z';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const ADMIN_PIN = '2026';
+    let isAdminUnlocked = false;
 
     let allItems = [];
     let allTransactions = [];
@@ -580,7 +609,6 @@
       return 'Rp' + Number(num || 0).toLocaleString('id-ID');
     }
 
-    // Pastikan tidak ada item yang Rp0 (otomatis ikut kategori Penting=20rb / Biasa=10rb)
     function getEffectiveReward(item) {
       const val = Number(item && item.reward_amount ? item.reward_amount : 0);
       if (val > 0) return val;
@@ -702,7 +730,16 @@
       `;
     }
 
+    // ==================== NAVIGASI TAB & PROTEKSI PIN ADMIN ====================
     function switchTab(tabName) {
+      if (tabName === 'dashboard' && !isAdminUnlocked) {
+        document.getElementById('inputAdminPin').value = '';
+        document.getElementById('adminPinError').classList.add('hidden');
+        document.getElementById('modalAdminPin').classList.remove('hidden');
+        setTimeout(() => document.getElementById('inputAdminPin').focus(), 100);
+        return;
+      }
+
       ['ditemukan', 'dicari', 'lapor', 'dompet', 'dashboard'].forEach(t => {
         document.getElementById(`view-${t}`).classList.add('hidden');
         const btn = document.getElementById(`tab-${t}`);
@@ -713,6 +750,25 @@
       const activeBtn = document.getElementById(`tab-${tabName}`);
       activeBtn.classList.remove('border-transparent', 'text-blue-200');
       activeBtn.classList.add('border-amber-400', 'text-amber-300');
+    }
+
+    function verifyAdminPin() {
+      const val = document.getElementById('inputAdminPin').value.trim();
+      if (val === ADMIN_PIN) {
+        isAdminUnlocked = true;
+        document.getElementById('adminLockIcon').innerText = '🔓';
+        closeModal('modalAdminPin');
+        switchTab('dashboard');
+      } else {
+        document.getElementById('adminPinError').classList.remove('hidden');
+      }
+    }
+
+    function lockAdminSession() {
+      isAdminUnlocked = false;
+      document.getElementById('adminLockIcon').innerText = '🔒';
+      switchTab('ditemukan');
+      alert('Sesi Admin dikunci kembali!');
     }
 
     function closeModal(id) {
@@ -828,7 +884,6 @@
         const ageDays = getAgeDays(item.created_at);
         const isExpired14 = isWebPrepaid && item.status === 'OPEN' && ageDays >= 14 && item.refund_status !== 'REFUNDED_80';
 
-        // Badge Status Utama
         let headerBadge = '';
         if (item.status === 'MATCHED') {
           headerBadge = `<span class="bg-amber-100 text-amber-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full">🔔 Barang Ditemukan • Menunggu Pembayaran Pemilik (${formatRupiah(effectiveReward)})</span>`;
@@ -849,7 +904,6 @@
              </div>`
           : '';
 
-        // Info Kontak Penemu (jika sudah MATCHED atau CLAIMED)
         let finderInfoLine = '';
         if (item.status === 'MATCHED') {
           finderInfoLine = `<p class="text-xs text-amber-800 font-semibold mt-1">📞 Penemu: <span class="font-mono bg-amber-100 px-1.5 py-0.5 rounded">🔒 ${escapeHtml(maskPhone(item.finder_claim_phone))} (Terkunci Hingga QRIS Lunas)</span></p>`;
@@ -857,7 +911,6 @@
           finderInfoLine = `<p class="text-xs text-emerald-700 font-semibold mt-1">📞 Penemu: <span class="font-mono bg-emerald-50 px-1.5 py-0.5 rounded">${escapeHtml(item.finder_claim_phone)} (Terbuka)</span></p>`;
         }
 
-        // Tombol Aksi Sesuai Skema & Status
         let btn = '';
         if (item.refund_status === 'REFUNDED_80' || item.refund_status === 'REFUND_REQUESTED') {
           btn = `<button disabled class="w-full bg-amber-100 text-amber-800 font-semibold py-2 rounded-lg text-xs">Status: ${item.refund_status === 'REFUNDED_80' ? 'Sudah Refund 80%' : 'Pengajuan Refund 80% Diproses'}</button>`;
@@ -1415,7 +1468,6 @@
     function renderNotifications() {
       const notifs = [];
 
-      // 1. Notif Laporan WA Ditemukan -> Menunggu Pembayaran QRIS Pemilik
       allItems.filter(i => i.type === 'DICARI' && i.status === 'MATCHED').forEach(item => {
         notifs.push({
           cardClass: 'border-purple-200 bg-purple-50/60',
@@ -1425,7 +1477,6 @@
         });
       });
 
-      // 2. Notif Bounty > 14 hari
       allItems.filter(i => i.type === 'DICARI' && i.source !== 'WA_BOT' && i.status === 'OPEN' && getAgeDays(i.created_at) >= 14 && i.refund_status !== 'REFUNDED_80')
         .forEach(item => {
           const eff = getEffectiveReward(item);
@@ -1440,7 +1491,6 @@
           });
         });
 
-      // 3. Notif Saldo Penemu >= Rp10.000
       buildFinderWallets().filter(w => w.unpaidBalance >= 10000).forEach(w => {
         notifs.push({
           cardClass: 'border-emerald-200 bg-emerald-50/60',
@@ -1450,7 +1500,6 @@
         });
       });
 
-      // 4. Notif Smart Matching (Kecocokan Barang Dicari vs Ditemukan)
       const openDicari = allItems.filter(i => i.type === 'DICARI' && i.status === 'OPEN');
       const openDitemukan = allItems.filter(i => i.type === 'DITEMUKAN' && i.status === 'OPEN');
       openDicari.forEach(d => {
@@ -1466,7 +1515,6 @@
         }
       });
 
-      // 5. Notif Eskalasi Satpam > 24 jam
       allItems.filter(i => i.type === 'DITEMUKAN' && i.status === 'OPEN' && i.custody_status === 'Dipegang Penemu' && ((new Date() - new Date(i.created_at)) / 36e5) > 24)
         .forEach(item => {
           notifs.push({
@@ -1525,7 +1573,6 @@
       document.getElementById('kpiFinderShare').innerText = formatRupiah(finder);
       document.getElementById('kpiPlatformShare').innerText = formatRupiah(platform);
 
-      // Antrean Pencairan Manual Admin
       const requestedWallets = buildFinderWallets().filter(w => w.requestedBalance > 0);
       const payoutBox = document.getElementById('adminPayoutQueue');
       payoutBox.innerHTML = requestedWallets.length === 0
@@ -1547,7 +1594,6 @@
             `;
           }).join('');
 
-      // Antrean Refund 80% Admin
       const refundItems = allItems.filter(i => i.refund_status === 'REFUND_REQUESTED');
       const refundBox = document.getElementById('adminRefundQueue');
       refundBox.innerHTML = refundItems.length === 0
@@ -1564,7 +1610,6 @@
             </div>
           `).join('');
 
-      // Peringatan DSS > 24 Jam
       const overdueItems = allItems.filter(item => {
         const hours = (new Date() - new Date(item.created_at)) / (1000 * 60 * 60);
         return item.type === 'DITEMUKAN' && item.status === 'OPEN' && item.custody_status === 'Dipegang Penemu' && hours > 24;
@@ -1586,7 +1631,6 @@
             </div>
           `).join('');
 
-      // Grafik Titik Rawan
       const zones = ['Gedung L4', 'Gedung L1', 'Gedung L2', 'Gedung L3', 'Area Parkir & Kantin'];
       const chartBox = document.getElementById('hotspotChart');
       chartBox.innerHTML = zones.map(z => {
